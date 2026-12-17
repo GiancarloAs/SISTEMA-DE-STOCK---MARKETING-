@@ -13,7 +13,7 @@
     user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   body { display: grid; place-items: center; }
   #wrap { display: flex; flex-direction: column; align-items: stretch; }
-  #stage { position: relative; width: 640px; height: 360px; box-shadow: 0 0 0 4px var(--tinta), 0 0 0 8px var(--azul); }
+  #stage { position: relative; width: 960px; height: 540px; box-shadow: 0 0 0 4px var(--tinta), 0 0 0 8px var(--azul); }
   canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: var(--noche); }
   [hidden] { display: none !important; }
 
@@ -95,12 +95,12 @@
 <div id="rotate">Gira el teléfono para jugar mejor ⟳</div>
 <div id="wrap">
 <div id="stage">
-  <canvas id="game" width="640" height="360" aria-label="Juego Norman y la bolsa mágica"></canvas>
+  <canvas id="game" width="960" height="540" aria-label="Juego Norman y la bolsa mágica"></canvas>
   <div id="loading" class="panel">Cargando…</div>
 
   <div id="title" class="panel" hidden>
     <h1>Norman y la bolsa mágica</h1>
-    <p>Nochebuena en Trujillo. El camión de Noraves chocó y los pedidos tienen que llegar igual.</p>
+    <p>24 de diciembre en Trujillo. El camión de Noraves chocó y los pedidos tienen que llegar igual.</p>
     <button class="cta" id="play">Empezar</button>
   </div>
 

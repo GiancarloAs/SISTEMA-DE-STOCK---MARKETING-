@@ -4,7 +4,7 @@
   const { PB, toCanvas, flipCanvas, ctxText } = window.PX;
   const S = window.SPR;
 
-  const VW = 640, VH = 360, T = 32, GROUND = 9;          // fichas de 32 px (arte 16 px a escala 2)
+  const VW = 960, VH = 540, T = 32, GROUND = 13, ROWS = 17;          // fichas de 32 px (arte 16 px a escala 2)
   const GY = GROUND * T;                                // y del piso
   const cv = document.getElementById('game');
   const ctx = cv.getContext('2d');
@@ -19,14 +19,16 @@
   const pb2 = (pb, k) => up(toCanvas(pb), k || 2);
   function both(name, cnv) { IMG[name] = cnv; IMG[name + '_L'] = flipCanvas(cnv); }
 
+  const FILES = { fachadas: 'img/larco-fachadas.png', suelo: 'img/larco-suelo.png' };
   function loadPNGs() {
     const keys = Object.keys(window.ASSETS);
+    const files = Object.keys(FILES).map(k => new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = res; im.src = FILES[k]; }));
     return Promise.all(keys.map(k => new Promise(res => {
       const im = new Image(); im.onload = () => {
         const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
         c.getContext('2d').drawImage(im, 0, 0); both(k, c); res();
       }; im.src = window.ASSETS[k];
-    })));
+    })).concat(files));
   }
   function buildProcedural() {
     both('truck', pb2(S.truck({ crashed: true })));
@@ -56,80 +58,13 @@
   /* ================= FONDO: AV. LARCO DE NOCHE ================= */
   function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
   function buildBackground() {
-    // cielo
+    // cielo de día, en franjas, que empalma con el cielo de la ilustración
     const sky = document.createElement('canvas'); sky.width = VW; sky.height = VH;
-    const s = sky.getContext('2d');
-    const bands = ['#05075a', '#060970', '#08108a', '#0b14a0', '#0d11b5', '#1a22c4', '#2b35d0'];
-    bands.forEach((c, i) => { s.fillStyle = c; s.fillRect(0, i * 34, VW, 34); });
-    s.fillStyle = bands[6]; s.fillRect(0, 238, VW, 140);
-    for (let i = 1; i < bands.length; i++) { s.fillStyle = bands[i]; for (let x = (i % 2); x < VW; x += 2) s.fillRect(x, i * 34 - 2, 1, 1); }
-    const r = rnd(7);
-    for (let i = 0; i < 90; i++) { s.fillStyle = r() > 0.8 ? '#ffd300' : '#ffffff'; const y = r() * 200; s.fillRect(Math.floor(r() * VW), Math.floor(y), 1, 1); }
-    // luna
-    s.fillStyle = '#fff6c8'; circle(s, 520, 62, 22); s.fillStyle = '#ffe98a'; circle(s, 528, 56, 6); circle(s, 512, 72, 4);
+    const c = sky.getContext('2d');
+    const top = [112, 178, 222], bot = [169, 214, 233];
+    for (let i = 0; i < 12; i++) { const t = i / 11; c.fillStyle = `rgb(${top.map((v, j) => Math.round(v + (bot[j] - v) * t)).join(',')})`; c.fillRect(0, i * 8, VW, 8); }
+    c.fillStyle = 'rgb(169,214,233)'; c.fillRect(0, 96, VW, VH);
     IMG.sky = sky;
-
-    // ciudad lejana (repetible, 640 px)
-    const far = document.createElement('canvas'); far.width = 640; far.height = VH;
-    const f = far.getContext('2d'); const r2 = rnd(31);
-    // Cerro Campana al fondo
-    f.fillStyle = '#1b1f9e'; for (let x = 0; x < 640; x++) { const h = 40 + Math.sin(x / 90) * 18 + Math.sin(x / 31) * 6; f.fillRect(x, 230 - h, 1, h + 40); }
-    for (let x = 0; x < 640;) {
-      const w = 30 + Math.floor(r2() * 50), h = 40 + Math.floor(r2() * 90);
-      f.fillStyle = '#10148c'; f.fillRect(x, 250 - h, w, h + 20);
-      f.fillStyle = '#0a0e78'; f.fillRect(x + w - 3, 250 - h, 3, h + 20);
-      for (let wy = 250 - h + 6; wy < 245; wy += 8) for (let wx = x + 4; wx < x + w - 6; wx += 7)
-        if (r2() > 0.62) { f.fillStyle = r2() > 0.5 ? '#ffd300' : '#ffe98a'; f.fillRect(wx, wy, 3, 3); }
-      x += w + Math.floor(r2() * 6);
-    }
-    IMG.far = far;
-
-    // edificios de la avenida (repetible, 1280 px)
-    const mid = document.createElement('canvas'); mid.width = 1280; mid.height = VH;
-    const m = mid.getContext('2d'); const r3 = rnd(99);
-    const walls = [['#e9ecf7', '#b9bfdc'], ['#f2d9a8', '#c9a774'], ['#9fd6cf', '#6aa39c'], ['#f4b6c2', '#c98393'], ['#ffe27a', '#d4b048'], ['#cfd3e3', '#9ea4bf']];
-    const awn = ['#0d11b5', '#ffa700', '#ef3b2c', '#2f9e44'];
-    let x = 0, bi = 0;
-    while (x < 1280) {
-      const w = 130 + Math.floor(r3() * 90), h = 150 + Math.floor(r3() * 90);
-      const [c1, c2] = walls[bi % walls.length]; const top = GY - h;
-      m.fillStyle = c1; m.fillRect(x, top, w, h);
-      m.fillStyle = c2; m.fillRect(x + w - 6, top, 6, h); m.fillRect(x, top, w, 4);
-      m.fillStyle = '#120f3d'; m.fillRect(x, top - 1, w, 1); m.fillRect(x - 1, top, 1, h);
-      // pisos con ventanas
-      const floors = Math.floor((h - 70) / 38);
-      for (let fl = 0; fl < floors; fl++) {
-        const fy = top + 14 + fl * 38;
-        for (let wx = x + 12; wx < x + w - 30; wx += 34) {
-          const lit = r3() > 0.45;
-          m.fillStyle = '#120f3d'; m.fillRect(wx - 1, fy - 1, 24, 22);
-          m.fillStyle = lit ? '#ffd76a' : '#1d2a8a'; m.fillRect(wx, fy, 22, 20);
-          m.fillStyle = lit ? '#fff3b8' : '#3a4bb0'; m.fillRect(wx + 2, fy + 2, 6, 3);
-          m.fillStyle = c2; m.fillRect(wx + 10, fy, 2, 20); m.fillRect(wx, fy + 9, 22, 2);
-          if (lit && r3() > 0.6) { m.fillStyle = '#ef3b2c'; m.fillRect(wx + 3, fy + 12, 3, 3); m.fillStyle = '#2f9e44'; m.fillRect(wx + 15, fy + 13, 3, 3); }
-        }
-      }
-      // tienda en el primer piso
-      const sy = GY - 66;
-      m.fillStyle = '#120f3d'; m.fillRect(x + 8, sy - 1, w - 22, 67);
-      m.fillStyle = '#2a3aa8'; m.fillRect(x + 9, sy + 20, w - 24, 46);
-      m.fillStyle = '#8fd3ff'; m.fillRect(x + 12, sy + 24, w - 56, 38);
-      m.fillStyle = '#c8ecff'; m.fillRect(x + 14, sy + 26, 10, 3);
-      m.fillStyle = '#ffffff'; m.fillRect(x + w - 40, sy + 24, 22, 42);
-      const ac = awn[bi % awn.length];
-      for (let ax = x + 6; ax < x + w - 12; ax++) {
-        m.fillStyle = Math.floor((ax - x) / 8) % 2 ? '#ffffff' : ac; m.fillRect(ax, sy + 2, 1, 14);
-        m.fillRect(ax, sy + 16, 1, ((ax - x) % 8 < 4) ? 3 : 1);
-      }
-      m.fillStyle = '#120f3d'; m.fillRect(x + 6, sy + 1, w - 18, 1);
-      x += w + 4; bi++;
-    }
-    // velo nocturno para dar profundidad
-    m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(6,9,112,0.38)'; m.fillRect(0, 0, 1280, VH);
-    m.globalCompositeOperation = 'source-over';
-    // palmeras de la berma central
-    for (let px = 90; px < 1280; px += 300) palm(m, px, GY);
-    IMG.mid = mid;
   }
   function circle(c, cx, cy, r) { for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); c.fillRect(cx - w, cy + y, w * 2 + 1, 1); } }
   function palm(c, x, gy) {
@@ -185,38 +120,38 @@
   const COLS = 88;
   let grid, ents;
   function buildLevel() {
-    grid = []; for (let r = 0; r < 12; r++) grid.push(new Array(COLS).fill(0));
-    const ground = (a, b) => { for (let c = a; c <= b; c++) for (let r = GROUND; r < 12; r++) grid[r][c] = 1; };
+    grid = []; for (let r = 0; r < ROWS; r++) grid.push(new Array(COLS).fill(0));
+    const ground = (a, b) => { for (let c = a; c <= b; c++) for (let r = GROUND; r < ROWS; r++) grid[r][c] = 1; };
     const plat = (c, r, n, kind) => { for (let i = 0; i < n; i++) grid[r][c + i] = kind || 2; };
     const crate = (c, r) => { grid[r][c] = 3; };
     ground(0, 39); ground(43, 64); ground(67, COLS - 1);
-    plat(25, 6, 4, 4);          // toldo con el cofre
-    plat(32, 5, 3, 5);
-    plat(45, 5, 4, 2);          // balcón con vecina
-    plat(57, 6, 3, 4);
-    plat(70, 6, 3, 5);
-    crate(52, 8); crate(53, 8); crate(53, 7); crate(36, 8);
+    plat(25, 10, 4, 4);          // toldo con el cofre
+    plat(32, 9, 3, 5);
+    plat(45, 9, 4, 2);          // balcón con vecina
+    plat(57, 10, 3, 4);
+    plat(70, 10, 3, 5);
+    crate(52, 12); crate(53, 12); crate(53, 11); crate(36, 12);
     ents = {
       customers: [
-        { x: 22 * T + 16, y: GY, k: 0 }, { x: 46 * T + 32, y: 5 * T, k: 1 },
+        { x: 22 * T + 16, y: GY, k: 0 }, { x: 46 * T + 32, y: 9 * T, k: 1 },
         { x: 61 * T, y: GY, k: 2 }, { x: 74 * T, y: GY, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 29 * T, max: 38 * T - 20 }, { x: 58 * T, min: 54 * T + 10, max: 64 * T }, { x: 78 * T, min: 76 * T, max: 81 * T }]
         .map(d => Object.assign(d, { y: GY, vx: -1.1, st: 'walk', t: 0, frz: 0 })),
       motos: [],
       motoTriggered: false,
       eggs: [[17.5, 7], [18.5, 6.5], [19.5, 7], [26, 4], [27, 4], [33, 3.5], [41, 5], [42, 5.5], [46.5, 3.4], [55, 5], [58, 4], [66, 6], [71, 4.2], [72, 4.2]]
-        .map(([c, r]) => ({ x: c * T, y: r * T, got: false })),
-      chest: { x: 26 * T + 16, y: 6 * T, open: false },
-      loose: [[200 + 330, GY], [200 - 110, GY], [35 * T, GY], [50 * T, 5 * T], [62 * T, GY], [72 * T, 6 * T]].map(([x, y]) => ({ x, y, got: false })),
+        .map(([c, r]) => ({ x: c * T, y: (r + 4) * T, got: false })),
+      chest: { x: 26 * T + 16, y: 10 * T, open: false },
+      loose: [[200 + 330, GY], [200 - 110, GY], [35 * T, GY], [50 * T, 9 * T], [62 * T, GY], [72 * T, 10 * T]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
-      store: { x: 76.5 * T, w: 360 },
+      store: { x: 2384 - 72, w: 150 },
       truck: { x: 200, y: GY },
       gaps: [[40, 42], [65, 66]]
     };
   }
   const tileAt = (px, py) => {
     const c = Math.floor(px / T), r = Math.floor(py / T);
-    if (c < 0) return 1; if (c >= COLS || r < 0 || r >= 12) return 0; return grid[r][c];
+    if (c < 0) return 1; if (c >= COLS || r < 0 || r >= ROWS) return 0; return grid[r][c];
   };
   const solid = v => v === 1 || v === 3;
   const oneway = v => v === 2 || v === 4 || v === 5;
@@ -470,16 +405,11 @@
 
   function drawWorld() {
     ctx.drawImage(IMG.sky, 0, 0);
-    const fx = -(camX * 0.18) % 640; ctx.drawImage(IMG.far, Math.floor(fx), 0); ctx.drawImage(IMG.far, Math.floor(fx) + 640, 0);
-    const mx = -(camX * 0.45) % 1280; ctx.drawImage(IMG.mid, Math.floor(mx), 0); ctx.drawImage(IMG.mid, Math.floor(mx) + 1280, 0);
     ctx.save();
     ctx.translate(-Math.round(camX) + (shake ? (Math.random() * shake - shake / 2) | 0 : 0), 0);
     if (shake) shake--;
-    // calzada
-    ctx.fillStyle = '#2a2850'; ctx.fillRect(camX - 10, GY + 20, VW + 20, VH);
-    // postes con guirnaldas navideñas
-    const p0 = Math.floor(camX / 256) * 256 - 256;
-    for (let x = p0; x < camX + VW + 256; x += 256) lamp(x + 128, x + 384);
+    // fachadas de la Av. Larco (ilustración) apoyadas en la vereda
+    if (IMG.fachadas) ctx.drawImage(IMG.fachadas, 0, GY - IMG.fachadas.height + 2);
     // camión, tienda
     const tr = ents.truck;
     draw(scene && scene.doorOpen ? 'truckOpen' : 'truck', tr.x + (scene && scene.truckShake ? ((frame >> 1) % 2 ? 2 : -2) : 0), tr.y - IMG.truck.height + 6);
@@ -487,20 +417,27 @@
     poste(tr.x + 306, tr.y);
     // jabas regadas por el choque
     draw('jabaS', tr.x - 40, GY - 36); draw('jabaS', tr.x - 74, GY - 36); draw('jabaS', tr.x - 58, GY - 70);
-    draw('store', ents.store.x, GY - IMG.store.height + 2);
     // fichas
-    const c0 = Math.max(0, Math.floor(camX / T)), c1 = Math.min(COLS - 1, c0 + 21);
-    for (let r = 0; r < 12; r++) for (let c = c0; c <= c1; c++) {
+    const c0 = Math.max(0, Math.floor(camX / T)), c1 = Math.min(COLS - 1, c0 + 31);
+    for (let r = 0; r < ROWS; r++) for (let c = c0; c <= c1; c++) {
       const v = grid[r][c]; if (!v) continue;
       const x = c * T, y = r * T;
-      if (v === 1) ctx.drawImage(r === GROUND ? IMG.t_adoquin : IMG.t_tierra, x, y);
+      if (v === 1) { if (r === GROUND) { const sx = x % 368; ctx.drawImage(IMG.suelo, sx, 0, T, IMG.suelo.height, x, y, T, IMG.suelo.height); } }
       else if (v === 2) ctx.drawImage(IMG.t_balcon, x, y);
       else if (v === 3) ctx.drawImage(IMG.t_caja, x, y);
       else if (v === 4) ctx.drawImage(IMG.t_toldoB, x, y);
       else if (v === 5) ctx.drawImage(IMG.t_toldoA, x, y);
     }
     // zanjas con barrera de obra
-    ents.gaps.forEach(([a, b]) => { barrier(a * T - 4, GY); barrier((b + 1) * T - 22, GY); });
+    ents.gaps.forEach(([a, b]) => {
+      const x0 = a * T, w = (b - a + 1) * T;
+      const layers = ['#6b4a2e', '#563a23', '#43301d', '#33241a', '#241a14', '#17110e'];
+      layers.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x0, GY + 2 + i * 22, w, VH); });
+      ctx.fillStyle = '#8a6a48'; for (let i = 0; i < w; i += 6) ctx.fillRect(x0 + i, GY + 2 + ((i * 7) % 5), 3, 2);
+      ctx.fillStyle = '#120f3d'; ctx.fillRect(x0 - 2, GY, 2, VH); ctx.fillRect(x0 + w, GY, 2, VH);
+      barrier(x0 - 4, GY); barrier(x0 + w - 22, GY);
+      for (let i = 0; i < w + 20; i += 2) { ctx.fillStyle = Math.floor(i / 8) % 2 ? '#ffffff' : '#ef3b2c'; ctx.fillRect(x0 - 8 + i, GY - 36 + Math.round(Math.sin(i / (w + 20) * Math.PI) * 6), 2, 3); }
+    });
     // cofre
     const ch = ents.chest;
     draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
@@ -620,7 +557,7 @@
   /* ================= INTRO (CINEMÁTICA) ================= */
   function makeScene() {
     const N = { x: 0, y: 0, vy: 0, img: 'norman_n2', flip: false, show: false, alpha: 1, chute: false };
-    const SL = { x: -260, y: 46 };
+    const SL = { x: -260, y: 60 };
     const sc = { N, SL, step: 0, t: 0, doorOpen: false, truckShake: false, done: false, waiting: false };
     const steps = [
       { say: [null, '24 de diciembre, Av. Larco, Trujillo. El camión de Noraves chocó contra un poste y los pedidos de Nochebuena se quedaron adentro.'] },
@@ -719,11 +656,12 @@
 
   /* ================= BUCLE ================= */
   function drawTitle() {
-    ctx.drawImage(IMG.sky, 0, 0); ctx.drawImage(IMG.far, 0, 0); ctx.drawImage(IMG.mid, -(frame * 0.3 % 1280), 0); ctx.drawImage(IMG.mid, 1280 - (frame * 0.3 % 1280), 0);
-    ctx.fillStyle = '#2a2850'; ctx.fillRect(0, GY + 20, VW, VH);
-    for (let c = 0; c < 21; c++) { ctx.drawImage(IMG.t_adoquin, c * T, GY); ctx.drawImage(IMG.t_tierra, c * T, GY + T); ctx.drawImage(IMG.t_tierra, c * T, GY + 2 * T); }
-    const c = IMG.norman_w2; ctx.drawImage(c, 300 - c.width / 2 + 160, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
-    const sx = (frame * 2.2) % (VW + 400) - 300; draw((frame >> 3) % 2 ? 'sleigh1' : 'sleigh0', sx, 40 + Math.sin(frame / 14) * 6);
+    ctx.drawImage(IMG.sky, 0, 0);
+    const ox = -Math.round((frame * 0.5) % (IMG.fachadas.width - VW));
+    ctx.drawImage(IMG.fachadas, ox, GY - IMG.fachadas.height + 2);
+    for (let x = 0; x < VW; x += 368) ctx.drawImage(IMG.suelo, x, GY);
+    const c = IMG.norman_w2; ctx.drawImage(c, 700 - c.width / 2, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
+    const sx = (frame * 2.4) % (VW + 400) - 300; draw((frame >> 3) % 2 ? 'sleigh1' : 'sleigh0', sx, 40 + Math.sin(frame / 14) * 6);
   }
   let last = 0, acc = 0;
   function loop(ts) {
