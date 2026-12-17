@@ -26,6 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
+  for (let i = 0; i < 4; i++) { FILES['arma_trineo' + i] = 'img/trineo' + i + '.png'; FILES['arma_trineoSolo' + i] = 'img/trineo_solo' + i + '.png'; }
   ['gw0', 'gw1', 'gw2', 'gw3', 'gw4', 'gw5', 'gw6', 'gw7', 'gj1', 'gj2', 'gj3', 'gland', 'gshoot'].forEach(k => { FILES['arma_' + k] = 'img/norman-arma/g_' + k + '.png'; });
   function loadPNGs() {
     const keys = Object.keys(window.ASSETS);
@@ -666,7 +667,7 @@
       { say: ['Papá Noel', '¡Jo, jo, jo! Hasta aquí te llevo, Norman. ¡Feliz Navidad!'] },
       { say: ['Norman', '¡Gracias, Papá Noel! Ningún vecino se queda sin su pollo esta noche.'] },
       { run: s => {
-        if (s.t === 1) { N.show = true; N.x = SL.x + 30; N.y = SL.y + 66; N.vy = -6; N.img = 'norman_n3'; SFX.jump(); }
+        if (s.t === 1) { N.show = true; N.x = SL.x + 37; N.y = SL.y + 92; N.vy = -6; N.img = 'norman_n3'; SFX.jump(); }
         SL.x += 3.6; N.vy = N.chute ? Math.min(N.vy + 0.05, 1.3) : N.vy + 0.32; N.y += N.vy; N.x += N.chute ? Math.sin(s.t / 18) * 0.6 : 1.2;
         if (!N.chute && s.t > 34) { N.chute = true; N.vy = -1; SFX.chest(); N.img = 'norman_n2'; }
         if (N.y >= GY) { N.y = GY; N.chute = false; burst(N.x, GY - 4, '#ffffff', 10); return true; }
@@ -690,12 +691,12 @@
     sc.drawActors = () => {
       // trineo
       const seated = sc.step < 4;
-      const sl = (seated ? 'sleighN' : 'sleigh') + ((frame >> 3) % 2 ? '1' : '0');
+      const fr = sc.step === 2 ? 2 : (frame >> 3) % 4;        // saluda cuando habla
+      const sl = (seated ? 'arma_trineo' : 'arma_trineoSolo') + fr;
       if (SL.x > -260 && SL.x < VW + 40) {
         const bob = Math.round(Math.sin(frame / 12) * 4);
-        if (seated) { const c = IMG.norman_n2; draw('norman_n2', SL.x + 28 - c.width / 2, SL.y + bob + 70 - c.height); }
         draw(sl, SL.x, SL.y + bob);
-        for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#ffd300', '#ffffff', '#ffa700'][(frame + i) % 3]; ctx.fillRect(SL.x - 10 - i * 14 - (frame % 14), SL.y + 70 + i * 3, 3, 3); }
+        for (let i = 0; i < 4; i++) { ctx.fillStyle = ['#ffd300', '#ffffff', '#ffa700'][(frame + i) % 3]; ctx.fillRect(SL.x - 8 - i * 14 - (frame % 14), SL.y + 110 + i * 3, 3, 3); }
       }
       if (N.show) {
         if (N.chute) draw('chute', N.x - IMG.chute.width / 2, N.y - 74 - IMG.chute.height + 18);
@@ -762,7 +763,7 @@
     ctx.drawImage(IMG.fachadas, ox, -OFF);
     drawGround(0, VW);
     const c = IMG.norman_w2; ctx.drawImage(c, 700 - c.width / 2, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
-    const sx = (frame * 2.4) % (VW + 400) - 300; draw((frame >> 3) % 2 ? 'sleigh1' : 'sleigh0', sx, 40 + Math.sin(frame / 14) * 6);
+    const sx = (frame * 2.4) % (VW + 400) - 300; draw('arma_trineo' + ((frame >> 3) % 4), sx, 40 + Math.sin(frame / 14) * 6);
   }
   let last = 0, acc = 0;
   function loop(ts) {
