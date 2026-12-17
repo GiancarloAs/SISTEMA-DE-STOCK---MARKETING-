@@ -256,7 +256,7 @@
     // puerta trasera
     if (o.doorOpen) {
       p.rect(2, 10, 16, 44, 'b'); p.rect(2, 10, 1, 44, 'K'); p.rect(18, 10, 1, 44, 'K');
-      p.rect(4, 40, 12, 12, 'B'); p.rect(4, 44, 12, 1, 'C'); p.rect(6, 30, 10, 10, 'B'); p.rect(6, 34, 10, 1, 'C');
+      [[3, 41], [3, 30], [3, 19]].forEach(([x, y]) => { p.rect(x, y, 14, 10, 'Y'); p.rect(x, y, 14, 1, 'L'); p.rect(x, y + 4, 14, 2, 'k'); p.rect(x + 4, y + 4, 1, 2, 'y'); p.rect(x + 9, y + 4, 1, 2, 'y'); p.rect(x, y + 9, 14, 1, '1'); p.rect(x + 2, y - 1, 3, 1, 'k'); p.rect(x + 8, y - 1, 3, 1, 'k'); });
       p.rect(5, 12, 1, 40, 'x');
     } else { p.rect(10, 12, 1, 40, 'w'); p.rect(7, 30, 2, 6, 'G'); }
     // cabina
@@ -373,6 +373,29 @@
     return p.finish();
   }
 
+  /* ---------- POLLO BENEFICIADO (entero, crudo) ---------- */
+  function rawChicken() {
+    const p = new PB(22, 16);
+    p.ellK(10, 9.5, 7.5, 5, 'k');
+    p.ell(8, 7.5, 4, 2, 'm'); p.row(13, 5, 'nnnnnnnnnn');
+    p.ellK(16, 5, 2.2, 3.2, 'k'); p.ellK(12.5, 4.5, 2, 3, 'k');
+    p.rect(16, 1, 2, 2, 'm'); p.rect(12, 1, 2, 2, 'm');
+    p.ellK(3.5, 8.5, 2, 3, 'n');
+    p.set(9, 9, 'm'); p.set(11, 10, 'm');
+    return p.finish();
+  }
+  /* ---------- JABA AMARILLA CON POLLOS ---------- */
+  function jaba(tipped) {
+    const p = new PB(16, 16);
+    // pollos asomando por arriba
+    [[3, 2.5], [8, 2], [13, 2.5]].forEach(([x, y]) => { p.ell(x, y + 1, 2.6, 2.2, 'k'); p.set(x - 1, y, 'm'); });
+    p.rect(0, 3, 16, 13, 'Y'); p.rect(0, 3, 16, 1, 'L'); p.rect(0, 15, 16, 1, '1');
+    p.rect(0, 3, 1, 13, 'y'); p.rect(15, 3, 1, 13, 'y');
+    [6, 10].forEach(y => { for (let x = 2; x < 14; x += 4) { p.rect(x, y, 3, 2, 'k'); p.set(x + 2, y + 1, 'n'); p.rect(x, y + 2, 3, 1, 'y'); } });
+    p.rect(5, 13, 6, 1, 'y');
+    return p;
+  }
+
   /* ---------- COFRE ---------- */
   function chest(open) {
     const p = new PB(26, 22);
@@ -422,8 +445,8 @@
     const p = new PB(18, 18);
     p.ell(9, 7.5, 8, 7, 'W'); p.rows(13, 5, ['WWW', '.WW', '..W']);
     p.finish({ shade: false });
-    const d = drumstick();
-    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const c = d.get(x, y); if (c) p.put(x + 3, y + 2, c); }
+    const d = rawChicken();
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 22; x++) { const c = d.get(x, y); if (c && x + -2 >= 0) p.put(x - 2, y, c); }
     return p;
   }
 
@@ -525,5 +548,5 @@
   }
 
   root.SPR = { normanFront, normanSide, normanBack, parachute, sleigh, truck, person, dog, mototaxi, crab, pelican, lizard,
-    chickenPack, chest, drumstick, egg, heart, bubble, store, tile };
+    chickenPack, rawChicken, jaba, chest, drumstick, egg, heart, bubble, store, tile };
 })(typeof window !== 'undefined' ? window : globalThis);

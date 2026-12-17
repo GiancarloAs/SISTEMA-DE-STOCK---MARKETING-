@@ -36,7 +36,7 @@
     both('chute', pb2(S.parachute()));
     both('dog0', pb2(S.dog(0))); both('dog1', pb2(S.dog(1))); both('dogHappy', pb2(S.dog(0, { happy: true })));
     both('moto0', pb2(S.mototaxi(0))); both('moto1', pb2(S.mototaxi(1)));
-    both('pack', pb2(S.chickenPack())); both('egg0', pb2(S.egg(0))); both('egg1', pb2(S.egg(1)));
+    both('pack', pb2(S.rawChicken())); both('jabaS', pb2(S.jaba().finish())); both('egg0', pb2(S.egg(0))); both('egg1', pb2(S.egg(1)));
     both('bubble', pb2(S.bubble())); both('chest', pb2(S.chest(false))); both('chestOpen', pb2(S.chest(true)));
     const bag = new PB(14, 18); bag.ellSK(7, 10, 5, 6.2, 'B'); bag.ellS(7, 3, 2, 1.6, 'B'); bag.rect(2, 10, 11, 2, 'C');
     bag.set(7, 1, 'C'); bag.set(5, 7, 'L'); both('bag', pb2(bag.finish()));
@@ -47,9 +47,10 @@
       both('person' + i, pb2(S.person(Object.assign({ arms: 'out' }, p))));
       both('personHappy' + i, pb2(S.person(Object.assign({}, p, { arms: 'up' }))));
     });
-    ['adoquin', 'tierra', 'toldoB', 'toldoA', 'balcon', 'caja'].forEach(k => IMG['t_' + k] = pb2(S.tile(k)));
+    ['adoquin', 'tierra', 'toldoB', 'toldoA', 'balcon'].forEach(k => IMG['t_' + k] = pb2(S.tile(k)));
+    IMG.t_caja = pb2(S.jaba());
     IMG.heart = pb2(S.heart(true)); IMG.heartE = pb2(S.heart(false));
-    IMG.drum = pb2(S.drumstick());
+    IMG.drum = pb2(S.rawChicken());
   }
 
   /* ================= FONDO: AV. LARCO DE NOCHE ================= */
@@ -394,7 +395,7 @@
     const st = ents.store;
     if (P.x > st.x + 20 && P.x < st.x + 124 && P.onG) {
       if (P.del >= 3) return finishLevel();
-      if (!msg || msg.kind !== 'store') { say(null, 'Te faltan ' + (3 - P.del) + ' pedidos por entregar. Lanza el pollo con la tecla X a los vecinos que lo esperan.', 2600); msg && (msg.kind = 'store'); }
+      if (!msg || msg.kind !== 'store') { say(null, 'Te faltan ' + (3 - P.del) + ' pedidos por entregar. Lanza el pollo beneficiado con la tecla X a los vecinos que lo esperan.', 2600); msg && (msg.kind = 'store'); }
     }
 
     // cámara
@@ -433,6 +434,9 @@
     draw(scene && scene.doorOpen ? 'truckOpen' : 'truck', tr.x + (scene && scene.truckShake ? ((frame >> 1) % 2 ? 2 : -2) : 0), tr.y - IMG.truck.height + 6);
     if (mode === 'play' && frame % 9 === 0) smoke(tr.x + 286, GY - 30);
     poste(tr.x + 306, tr.y);
+    // jabas regadas por el choque
+    draw('jabaS', tr.x - 40, GY - 36); draw('jabaS', tr.x - 74, GY - 36); draw('jabaS', tr.x - 58, GY - 70);
+    draw('pack', tr.x + 330, GY - 30); draw('pack', tr.x - 110, GY - 30, true);
     draw('store', ents.store.x, GY - IMG.store.height + 2);
     // fichas
     const c0 = Math.max(0, Math.floor(camX / T)), c1 = Math.min(COLS - 1, c0 + 21);
@@ -547,7 +551,7 @@
 
   function drawHUD() {
     for (let i = 0; i < 3; i++) ctx.drawImage(i < P.hearts ? IMG.heart : IMG.heartE, 12 + i * 24, 12);
-    ctx.drawImage(IMG.drum, 92, 8);
+    ctx.drawImage(IMG.drum, 84, 6);
     ctxText(ctx, P.del + '/3', 120, 14, '#ffffff', 3, '#120f3d');
     ctx.drawImage(IMG.egg0, 180, 8);
     ctxText(ctx, 'x' + P.eggs, 204, 14, '#ffd34d', 3, '#120f3d');

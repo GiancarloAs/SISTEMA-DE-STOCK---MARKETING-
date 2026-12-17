@@ -28,7 +28,8 @@
     Z: '#ffd34d', z: '#b88a12',                         // oro
     I: '#e86a8a', i: '#b2435f',                         // rosado (casonas)
     J: '#4fb3a9', j: '#2d7d75',                         // turquesa
-    '1': '#c27800', '2': '#8d93bb', '3': '#3b40e6', '4': '#ffc27a', '6': '#ff7563', '7': '#ffb27a', '8': '#3a1a0c'
+    '1': '#c27800', '2': '#8d93bb', '3': '#3b40e6', '4': '#ffc27a', '6': '#ff7563', '7': '#ffb27a', '8': '#3a1a0c',
+    k: '#f7b9a4', n: '#d98a76', m: '#ffe3d6'          // pollo beneficiado
   };
   // familias de material (para no sombrear entre tonos del mismo material)
   const FAM = { L: 'Y', Y: 'Y', y: 'Y', '1': 'Y', W: 'W', w: 'W', '2': 'W', '3': 'B', B: 'B', b: 'B',
@@ -39,7 +40,7 @@
   const LX = -0.48, LY = -0.62, LZ = 0.62;
   const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const SHADE = { Y: 'y', W: 'w', O: 'o', F: 'f', R: 'r', C: 'c', B: 'b', S: 's', D: 'd',
-    T: 't', H: 'h', G: 'g', U: 'u', A: 'a', Z: 'z', Q: 'q', I: 'i', J: 'j', X: 'x' };
+    T: 't', H: 'h', G: 'g', U: 'u', A: 'a', Z: 'z', Q: 'q', I: 'i', J: 'j', X: 'x', k: 'n' };
 
   class PB {
     constructor(w, h) { this.w = w; this.h = h; this.d = new Array(w * h).fill(null); this.ox = 0; this.oy = 0; }
