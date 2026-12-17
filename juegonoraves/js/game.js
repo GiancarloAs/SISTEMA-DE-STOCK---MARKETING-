@@ -34,7 +34,7 @@
     both('store', pb2(S.store()));
     both('sleigh0', pb2(S.sleigh(0))); both('sleigh1', pb2(S.sleigh(1))); both('sleighN0', pb2(S.sleigh(0, true))); both('sleighN1', pb2(S.sleigh(1, true)));
     both('chute', pb2(S.parachute()));
-    both('dog0', pb2(S.thief(0))); both('dog1', pb2(S.thief(1))); both('dogHappy', pb2(S.thief(0, { stunned: true })));
+    both('dog0', IMG.thief_walk0); both('dog1', IMG.thief_walk1); both('dog2', IMG.thief_walk2); both('dogHappy', IMG.thief_hit); both('dogFrozen', IMG.thief_frozen);
     both('moto0', pb2(S.mototaxi(0))); both('moto1', pb2(S.mototaxi(1)));
     both('pack', pb2(S.rawChicken())); both('jabaS', pb2(S.jaba().finish())); both('egg0', pb2(S.egg(0))); both('egg1', pb2(S.egg(1)));
     both('bubble', pb2(S.bubble())); both('chest', pb2(S.chest(false))); both('chestOpen', pb2(S.chest(true)));
@@ -256,7 +256,7 @@
   }
   function allFrozen() {
     const out = [];
-    ents.dogs.forEach(d => { if (d.frz > 0) out.push({ x: d.x, top: d.y - 74, hw: 28 }); });
+    ents.dogs.forEach(d => { if (d.frz > 0) out.push({ x: d.x, top: d.y - 82, hw: 30 }); });
     ents.motos.forEach(m => { if (m.frz > 0) out.push({ x: m.x, top: m.y - 70, hw: 48 }); });
     return out;
   }
@@ -467,10 +467,10 @@
     // perros
     ents.dogs.forEach(d => {
       if (d.st === 'gone') return;
-      const im = d.st === 'happy' ? 'dogHappy' : ((d.t >> 3) % 2 ? 'dog1' : 'dog0');
+      const im = d.st === 'happy' ? 'dogHappy' : 'dog' + [0, 1, 2, 1][(d.t >> 3) % 4];
       const flip = d.vx < 0;
-      if (d.frz > 0) frozen(im, d.x, d.y, flip, d.frz, 56, 74);
-      else drawAnchored(im, d.x, d.y, flip);
+      if (d.frz > 0) drawAnchored('dogFrozen', d.x + (d.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), d.y + 2, flip);
+      else drawAnchored(im, d.x, d.y + 2, flip);
       if (d.st === 'happy') for (let i = 0; i < 3; i++) { const a = frame / 8 + i * 2.1; ctxText(ctx, '+', Math.round(d.x - 4 + Math.cos(a) * 14), Math.round(d.y - 80 + Math.sin(a) * 4), '#ffd300', 2); }
     });
     ents.motos.forEach(m => {
