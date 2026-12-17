@@ -21,10 +21,13 @@
 
   const FILES = { fachadas: 'img/larco-fachadas.webp', suelo: 'img/larco-suelo.webp', cielo: 'img/larco-cielo.webp', camion: 'img/camion.png',
     auto_blanco: 'img/auto_blanco.png', auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png',
-    vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png' };
+    vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
+    vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
+  // Norman con la pistola congeladora (dibujada en cada pose)
+  ['gw0', 'gw1', 'gw2', 'gw3', 'gw4', 'gw5', 'gw6', 'gw7', 'gj1', 'gj2', 'gj3', 'gland', 'gshoot'].forEach(k => { FILES['arma_' + k] = 'img/norman-arma/g_' + k + '.png'; });
   function loadPNGs() {
     const keys = Object.keys(window.ASSETS);
-    const files = Object.keys(FILES).map(k => new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = res; im.src = FILES[k]; }));
+    const files = Object.keys(FILES).map(k => new Promise(res => { const im = new Image(); im.onload = () => { if (k.startsWith('arma_')) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); both(k, c); } else IMG[k] = im; res(); }; im.onerror = res; im.src = FILES[k]; }));
     return Promise.all(keys.map(k => new Promise(res => {
       const im = new Image(); im.onload = () => {
         const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
@@ -223,7 +226,8 @@
     if (P.buf > 0) { P.buf--; if (P.coy > 0) { P.vy = -9.6; P.coy = 0; P.buf = 0; P.onG = false; SFX.jump(); } }
     if (!keys.jump && P.vy < -3.5) P.vy = -3.5;
     P.vy = Math.min(P.vy + 0.42, 10);
-    const pb = P.y; moveBody(P, pb);
+    const pb = P.y, wasG = P.onG; moveBody(P, pb);
+    if (P.onG && !wasG) P.land = 8; else if (P.land > 0) P.land--;
     if (P.onG && !ents.gaps.some(([a, b]) => P.x > a * T - 30 && P.x < (b + 1) * T + 30)) P.safeX = P.x;
     if (P.x < 20) P.x = 20;
     if (P.y > VH + 80) { P.hearts--; shake = 8; SFX.hurt(); if (P.hearts <= 0) return gameOver(); P.x = P.safeX; P.y = GY - 40; P.vy = 0; P.vx = 0; P.inv = 90; }
@@ -240,8 +244,8 @@
     if (take('ice')) {
       if (P.gun && P.act <= 0) {
         P.act = 18; P.actK = 'fire'; SFX.ice();
-        shots.push({ k: 'ice', x: P.x + P.face * 62, y: P.y - 32, vx: P.face * 7.5, vy: 0, g: 0, life: 46 });
-        burst(P.x + P.face * 62, P.y - 34, '#bff1ff', 5);
+        shots.push({ k: 'ice', x: P.x + P.face * 56, y: P.y - 40, vx: P.face * 7.5, vy: 0, g: 0, life: 46 });
+        burst(P.x + P.face * 56, P.y - 40, '#bff1ff', 5);
       } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre del toldo.', 2200);
     }
 
@@ -469,7 +473,7 @@
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
     // vecinos
     ents.customers.forEach(c => {
-      const im = IMG[['vecina1', 'vecino2', 'vecina1', 'vecino2'][c.k]];
+      const im = IMG[['vecina1', 'vecino2', 'vecina1', 'vecino2'][c.k] + (c.done ? '_feliz' : '')];
       const jump = c.done && c.t < 70 ? -Math.round(Math.abs(Math.sin(c.t / 6)) * 12) : 0;
       const y = c.y - im.height + 2 + jump;
       if (c.x > P.x) { ctx.save(); ctx.translate(Math.round(c.x), 0); ctx.scale(-1, 1); ctx.drawImage(im, -Math.round(im.width / 2), y); ctx.restore(); }
@@ -478,7 +482,10 @@
       else if (c.t < 90) for (let i = 0; i < 3; i++) { const a2 = c.t / 10 + i * 2.1; ctxText(ctx, '+', Math.round(c.x - 4 + Math.cos(a2) * 18), Math.round(c.y - im.height - 14 - (c.t % 30)), '#ff7b8c', 3); }
     });
     // clienta feliz comiendo junto a la tienda
-    if (IMG.vecina3) { const v = IMG.vecina3; ctx.drawImage(v, ents.store.x + 210, GY - v.height + 2 + ((frame >> 4) % 2 ? -1 : 0)); }
+    { const vx = ents.store.x + 210, near = Math.abs(P.x - vx) < 320 && (mode === 'play' || mode === 'win');
+      if (near && !ents.fan) { ents.fan = true; pop(vx + 30, GY - 120, '¡LLEGÓ NORMAN!', '#ffd300'); }
+      const v = IMG[near ? 'vecina3_feliz' : 'vecina3']; const hop = near ? -Math.round(Math.abs(Math.sin(frame / 7)) * 6) : ((frame >> 4) % 2 ? -1 : 0);
+      if (v) ctx.drawImage(v, vx, GY - v.height + 2 + hop); }
     // perros
     ents.dogs.forEach(d => {
       if (d.st === 'gone') return;
@@ -549,24 +556,26 @@
   }
 
   // Todo sale del mismo ciclo de caminar: así la cara de Norman nunca cambia
+  // Todo sale de las hojas de Norman: sin arma y con arma, así la cara nunca cambia
   function normanFrame() {
+    if (P.gun) {
+      if (P.act > 0 && P.actK === 'fire') return 'arma_gshoot';
+      if (!P.onG) return P.vy < -4 ? 'arma_gj2' : 'arma_gj3';
+      if (P.land > 0) return 'arma_gland';
+      if (Math.abs(P.vx) > 0.3) return 'arma_gw' + (Math.floor(P.anim) % 8);
+      return P.act > 0 ? 'arma_gw3' : 'arma_gw2';
+    }
     if (!P.onG) return 'norman_jump';
-    if (P.act > 0) return 'norman_w3';                     // brazo adelante: lanza o dispara
+    if (P.act > 0) return 'norman_w3';                     // brazo adelante: lanza el pollo
     if (Math.abs(P.vx) > 0.3) return 'norman_w' + (Math.floor(P.anim) % 8);
-    return P.gun ? 'norman_w3' : 'norman_w2';
+    return 'norman_w2';
   }
   function drawNorman() {
     if (P.inv > 0 && (P.inv >> 2) % 2) return;
     const im = normanFrame(); const flip = P.face < 0; const c = IMG[im];
-    // bolsa mágica a la espalda
     draw('bag', P.x - (flip ? -6 : 34), P.y - 50, flip);
     draw(im, P.x - c.width / 2, P.y - c.height + 2, flip);
-    if (P.gun) {
-      const aim = im === 'norman_w3';
-      const gx = aim ? (flip ? P.x - c.width / 2 - 26 : P.x + c.width / 2 - 16) : (flip ? P.x - 34 : P.x - 2);
-      draw('ice_gun', gx, P.y - (aim ? 40 : 32), flip);
-      if (P.act > 10 && P.actK === 'fire') draw('ice_burst', flip ? gx - 40 : gx + 34, P.y - 46, flip);
-    }
+    if (im === 'arma_gshoot' && P.act > 12) draw('ice_burst', flip ? P.x - c.width / 2 - 40 : P.x + c.width / 2 - 6, P.y - 50, flip);
   }
 
   function drawHUD() {
