@@ -1,0 +1,685 @@
+/* Norman y la bolsa mágica — demo: intro + nivel Av. Larco (Trujillo) */
+(function () {
+  'use strict';
+  const { PB, toCanvas, flipCanvas, ctxText } = window.PX;
+  const S = window.SPR;
+
+  const VW = 640, VH = 360, T = 32, GROUND = 9;          // fichas de 32 px (arte 16 px a escala 2)
+  const GY = GROUND * T;                                // y del piso
+  const cv = document.getElementById('game');
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  /* ================= RECURSOS ================= */
+  const IMG = {};
+  function up(cnv, k) {                                  // escalar arte procedural x2 sin suavizado
+    const c = document.createElement('canvas'); c.width = cnv.width * k; c.height = cnv.height * k;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(cnv, 0, 0, c.width, c.height); return c;
+  }
+  const pb2 = (pb, k) => up(toCanvas(pb), k || 2);
+  function both(name, cnv) { IMG[name] = cnv; IMG[name + '_L'] = flipCanvas(cnv); }
+
+  function loadPNGs() {
+    const keys = Object.keys(window.ASSETS);
+    return Promise.all(keys.map(k => new Promise(res => {
+      const im = new Image(); im.onload = () => {
+        const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+        c.getContext('2d').drawImage(im, 0, 0); both(k, c); res();
+      }; im.src = window.ASSETS[k];
+    })));
+  }
+  function buildProcedural() {
+    both('truck', pb2(S.truck({ crashed: true })));
+    both('truckOpen', pb2(S.truck({ crashed: true, doorOpen: true })));
+    both('store', pb2(S.store()));
+    both('sleigh0', pb2(S.sleigh(0))); both('sleigh1', pb2(S.sleigh(1)));
+    both('chute', pb2(S.parachute()));
+    both('dog0', pb2(S.dog(0))); both('dog1', pb2(S.dog(1))); both('dogHappy', pb2(S.dog(0, { happy: true })));
+    both('moto0', pb2(S.mototaxi(0))); both('moto1', pb2(S.mototaxi(1)));
+    both('pack', pb2(S.chickenPack())); both('egg0', pb2(S.egg(0))); both('egg1', pb2(S.egg(1)));
+    both('bubble', pb2(S.bubble())); both('chest', pb2(S.chest(false))); both('chestOpen', pb2(S.chest(true)));
+    const bag = new PB(14, 18); bag.ellSK(7, 10, 5, 6.2, 'B'); bag.ellS(7, 3, 2, 1.6, 'B'); bag.rect(2, 10, 11, 2, 'C');
+    bag.set(7, 1, 'C'); bag.set(5, 7, 'L'); both('bag', pb2(bag.finish()));
+    const people = [
+      { skin: 'S', hair: 'X', shirt: 'H', pants: 'B' }, { skin: 'D', hair: 't', shirt: 'I', pants: 'X', long: true },
+      { skin: 'D', hair: 'X', shirt: 'A', pants: 'b', hat: 'santa' }, { skin: 'S', hair: 'T', shirt: 'J', pants: 'B', long: true }];
+    people.forEach((p, i) => {
+      both('person' + i, pb2(S.person(Object.assign({ arms: 'out' }, p))));
+      both('personHappy' + i, pb2(S.person(Object.assign({}, p, { arms: 'up' }))));
+    });
+    ['adoquin', 'tierra', 'toldoB', 'toldoA', 'balcon', 'caja'].forEach(k => IMG['t_' + k] = pb2(S.tile(k)));
+    IMG.heart = pb2(S.heart(true)); IMG.heartE = pb2(S.heart(false));
+    IMG.drum = pb2(S.drumstick());
+  }
+
+  /* ================= FONDO: AV. LARCO DE NOCHE ================= */
+  function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  function buildBackground() {
+    // cielo
+    const sky = document.createElement('canvas'); sky.width = VW; sky.height = VH;
+    const s = sky.getContext('2d');
+    const bands = ['#05075a', '#060970', '#08108a', '#0b14a0', '#0d11b5', '#1a22c4', '#2b35d0'];
+    bands.forEach((c, i) => { s.fillStyle = c; s.fillRect(0, i * 34, VW, 34); });
+    s.fillStyle = bands[6]; s.fillRect(0, 238, VW, 140);
+    for (let i = 1; i < bands.length; i++) { s.fillStyle = bands[i]; for (let x = (i % 2); x < VW; x += 2) s.fillRect(x, i * 34 - 2, 1, 1); }
+    const r = rnd(7);
+    for (let i = 0; i < 90; i++) { s.fillStyle = r() > 0.8 ? '#ffd300' : '#ffffff'; const y = r() * 200; s.fillRect(Math.floor(r() * VW), Math.floor(y), 1, 1); }
+    // luna
+    s.fillStyle = '#fff6c8'; circle(s, 520, 62, 22); s.fillStyle = '#ffe98a'; circle(s, 528, 56, 6); circle(s, 512, 72, 4);
+    IMG.sky = sky;
+
+    // ciudad lejana (repetible, 640 px)
+    const far = document.createElement('canvas'); far.width = 640; far.height = VH;
+    const f = far.getContext('2d'); const r2 = rnd(31);
+    // Cerro Campana al fondo
+    f.fillStyle = '#1b1f9e'; for (let x = 0; x < 640; x++) { const h = 40 + Math.sin(x / 90) * 18 + Math.sin(x / 31) * 6; f.fillRect(x, 230 - h, 1, h + 40); }
+    for (let x = 0; x < 640;) {
+      const w = 30 + Math.floor(r2() * 50), h = 40 + Math.floor(r2() * 90);
+      f.fillStyle = '#10148c'; f.fillRect(x, 250 - h, w, h + 20);
+      f.fillStyle = '#0a0e78'; f.fillRect(x + w - 3, 250 - h, 3, h + 20);
+      for (let wy = 250 - h + 6; wy < 245; wy += 8) for (let wx = x + 4; wx < x + w - 6; wx += 7)
+        if (r2() > 0.62) { f.fillStyle = r2() > 0.5 ? '#ffd300' : '#ffe98a'; f.fillRect(wx, wy, 3, 3); }
+      x += w + Math.floor(r2() * 6);
+    }
+    IMG.far = far;
+
+    // edificios de la avenida (repetible, 1280 px)
+    const mid = document.createElement('canvas'); mid.width = 1280; mid.height = VH;
+    const m = mid.getContext('2d'); const r3 = rnd(99);
+    const walls = [['#e9ecf7', '#b9bfdc'], ['#f2d9a8', '#c9a774'], ['#9fd6cf', '#6aa39c'], ['#f4b6c2', '#c98393'], ['#ffe27a', '#d4b048'], ['#cfd3e3', '#9ea4bf']];
+    const awn = ['#0d11b5', '#ffa700', '#ef3b2c', '#2f9e44'];
+    let x = 0, bi = 0;
+    while (x < 1280) {
+      const w = 130 + Math.floor(r3() * 90), h = 150 + Math.floor(r3() * 90);
+      const [c1, c2] = walls[bi % walls.length]; const top = GY - h;
+      m.fillStyle = c1; m.fillRect(x, top, w, h);
+      m.fillStyle = c2; m.fillRect(x + w - 6, top, 6, h); m.fillRect(x, top, w, 4);
+      m.fillStyle = '#120f3d'; m.fillRect(x, top - 1, w, 1); m.fillRect(x - 1, top, 1, h);
+      // pisos con ventanas
+      const floors = Math.floor((h - 70) / 38);
+      for (let fl = 0; fl < floors; fl++) {
+        const fy = top + 14 + fl * 38;
+        for (let wx = x + 12; wx < x + w - 30; wx += 34) {
+          const lit = r3() > 0.45;
+          m.fillStyle = '#120f3d'; m.fillRect(wx - 1, fy - 1, 24, 22);
+          m.fillStyle = lit ? '#ffd76a' : '#1d2a8a'; m.fillRect(wx, fy, 22, 20);
+          m.fillStyle = lit ? '#fff3b8' : '#3a4bb0'; m.fillRect(wx + 2, fy + 2, 6, 3);
+          m.fillStyle = c2; m.fillRect(wx + 10, fy, 2, 20); m.fillRect(wx, fy + 9, 22, 2);
+          if (lit && r3() > 0.6) { m.fillStyle = '#ef3b2c'; m.fillRect(wx + 3, fy + 12, 3, 3); m.fillStyle = '#2f9e44'; m.fillRect(wx + 15, fy + 13, 3, 3); }
+        }
+      }
+      // tienda en el primer piso
+      const sy = GY - 66;
+      m.fillStyle = '#120f3d'; m.fillRect(x + 8, sy - 1, w - 22, 67);
+      m.fillStyle = '#2a3aa8'; m.fillRect(x + 9, sy + 20, w - 24, 46);
+      m.fillStyle = '#8fd3ff'; m.fillRect(x + 12, sy + 24, w - 56, 38);
+      m.fillStyle = '#c8ecff'; m.fillRect(x + 14, sy + 26, 10, 3);
+      m.fillStyle = '#ffffff'; m.fillRect(x + w - 40, sy + 24, 22, 42);
+      const ac = awn[bi % awn.length];
+      for (let ax = x + 6; ax < x + w - 12; ax++) {
+        m.fillStyle = Math.floor((ax - x) / 8) % 2 ? '#ffffff' : ac; m.fillRect(ax, sy + 2, 1, 14);
+        m.fillRect(ax, sy + 16, 1, ((ax - x) % 8 < 4) ? 3 : 1);
+      }
+      m.fillStyle = '#120f3d'; m.fillRect(x + 6, sy + 1, w - 18, 1);
+      x += w + 4; bi++;
+    }
+    // velo nocturno para dar profundidad
+    m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(6,9,112,0.38)'; m.fillRect(0, 0, 1280, VH);
+    m.globalCompositeOperation = 'source-over';
+    // palmeras de la berma central
+    for (let px = 90; px < 1280; px += 300) palm(m, px, GY);
+    IMG.mid = mid;
+  }
+  function circle(c, cx, cy, r) { for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); c.fillRect(cx - w, cy + y, w * 2 + 1, 1); } }
+  function palm(c, x, gy) {
+    for (let i = 0; i < 26; i++) { c.fillStyle = i % 3 ? '#7a4a24' : '#5e3216'; c.fillRect(x + Math.round(Math.sin(i / 8) * 4), gy - 8 - i * 6, 7, 6); }
+    const tx = x + 4, ty = gy - 166;
+    const fr = [[-1, -0.35], [1, -0.35], [-1, 0.15], [1, 0.15], [-0.4, -0.9], [0.5, -0.9], [-0.9, 0.6], [0.9, 0.6]];
+    fr.forEach(([dx, dy]) => {
+      for (let t = 0; t < 34; t++) {
+        const px = tx + dx * t * 1.4, py = ty + dy * t + (t * t) / 38;
+        c.fillStyle = '#1d6b2c'; c.fillRect(Math.round(px), Math.round(py), 4, 3);
+        c.fillStyle = '#2f9e44'; c.fillRect(Math.round(px), Math.round(py) - 1, 3, 1);
+      }
+    });
+    c.fillStyle = '#7a4a24'; c.fillRect(tx - 3, ty - 2, 10, 6);
+  }
+
+  /* ================= SONIDO ================= */
+  let AC = null;
+  function beep(f1, f2, dur, type, vol) {
+    try {
+      if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+      const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'square';
+      o.frequency.setValueAtTime(f1, AC.currentTime); o.frequency.exponentialRampToValueAtTime(f2, AC.currentTime + dur);
+      g.gain.setValueAtTime(vol || 0.06, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+      o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+    } catch (e) { /* sin audio */ }
+  }
+  const SFX = {
+    jump: () => beep(380, 720, 0.12), throw: () => beep(600, 300, 0.1, 'triangle'),
+    deliver: () => { beep(660, 990, 0.12, 'square'); setTimeout(() => beep(990, 1320, 0.14, 'square'), 90); },
+    egg: () => beep(1200, 1800, 0.08, 'triangle', 0.05), hurt: () => beep(300, 90, 0.3, 'sawtooth', 0.07),
+    ice: () => beep(1600, 400, 0.18, 'sine', 0.08), freeze: () => beep(2000, 1200, 0.2, 'triangle', 0.06),
+    shatter: () => beep(900, 120, 0.25, 'square', 0.05), chest: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, f, 0.12, 'square', 0.05), i * 80)); },
+    stomp: () => beep(220, 520, 0.1)
+  };
+
+  /* ================= ENTRADA ================= */
+  const keys = {}, pressed = {};
+  const MAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'jump', w: 'jump', W: 'jump',
+    ' ': 'jump', z: 'jump', Z: 'jump', x: 'throw', X: 'throw', j: 'throw', J: 'throw', c: 'ice', C: 'ice', k: 'ice', K: 'ice', Enter: 'ok' };
+  addEventListener('keydown', e => { const k = MAP[e.key]; if (!k) return; e.preventDefault(); if (!keys[k]) pressed[k] = true; keys[k] = true; });
+  addEventListener('keyup', e => { const k = MAP[e.key]; if (k) keys[k] = false; });
+  document.querySelectorAll('[data-k]').forEach(b => {
+    const k = b.dataset.k;
+    const on = e => { e.preventDefault(); if (!keys[k]) pressed[k] = true; keys[k] = true; b.classList.add('on'); };
+    const off = e => { e.preventDefault(); keys[k] = false; b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+  });
+  const take = k => { const v = pressed[k]; pressed[k] = false; return v; };
+
+  /* ================= NIVEL: AV. LARCO ================= */
+  const COLS = 88;
+  let grid, ents;
+  function buildLevel() {
+    grid = []; for (let r = 0; r < 12; r++) grid.push(new Array(COLS).fill(0));
+    const ground = (a, b) => { for (let c = a; c <= b; c++) for (let r = GROUND; r < 12; r++) grid[r][c] = 1; };
+    const plat = (c, r, n, kind) => { for (let i = 0; i < n; i++) grid[r][c + i] = kind || 2; };
+    const crate = (c, r) => { grid[r][c] = 3; };
+    ground(0, 39); ground(43, 64); ground(67, COLS - 1);
+    plat(25, 6, 4, 4);          // toldo con el cofre
+    plat(32, 5, 3, 5);
+    plat(45, 5, 4, 2);          // balcón con vecina
+    plat(57, 6, 3, 4);
+    plat(70, 6, 3, 5);
+    crate(52, 8); crate(53, 8); crate(53, 7); crate(36, 8);
+    ents = {
+      customers: [
+        { x: 22 * T + 16, y: GY, k: 0 }, { x: 46 * T + 32, y: 5 * T, k: 1 },
+        { x: 61 * T, y: GY, k: 2 }, { x: 74 * T, y: GY, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
+      dogs: [{ x: 31 * T, min: 29 * T, max: 38 * T - 20 }, { x: 58 * T, min: 54 * T + 10, max: 64 * T }, { x: 78 * T, min: 76 * T, max: 81 * T }]
+        .map(d => Object.assign(d, { y: GY, vx: -1.1, st: 'walk', t: 0, frz: 0 })),
+      motos: [],
+      motoTriggered: false,
+      eggs: [[13, 7], [14, 6.5], [15, 7], [26, 4], [27, 4], [33, 3.5], [41, 5], [42, 5.5], [46.5, 3.4], [55, 5], [58, 4], [66, 6], [71, 4.2], [72, 4.2]]
+        .map(([c, r]) => ({ x: c * T, y: r * T, got: false })),
+      chest: { x: 26 * T + 16, y: 6 * T, open: false },
+      gunDrop: null,
+      store: { x: 76.5 * T, w: 360 },
+      truck: { x: 200, y: GY },
+      gaps: [[40, 42], [65, 66]]
+    };
+  }
+  const tileAt = (px, py) => {
+    const c = Math.floor(px / T), r = Math.floor(py / T);
+    if (c < 0) return 1; if (c >= COLS || r < 0 || r >= 12) return 0; return grid[r][c];
+  };
+  const solid = v => v === 1 || v === 3;
+  const oneway = v => v === 2 || v === 4 || v === 5;
+
+  /* ================= ESTADO ================= */
+  const P = { x: 0, y: GY, vx: 0, vy: 0, face: 1, onG: true, coy: 0, buf: 0, inv: 0, hearts: 3, act: 0, actK: '', anim: 0,
+    gun: false, del: 0, eggs: 0, score: 0, safeX: 100, w: 26, h: 62 };
+  let shots = [], parts = [], camX = 0, frame = 0, mode = 'title', scene = null, shake = 0, msg = null;
+
+  function resetPlayer() {
+    Object.assign(P, { x: 300, y: GY, vx: 0, vy: 0, face: 1, inv: 0, hearts: 3, gun: false, del: 0, eggs: 0, score: 0, safeX: 300, act: 0 });
+    shots = []; parts = []; camX = 0;
+  }
+
+  /* ================= FÍSICA ================= */
+  function moveBody(b, prevBottom) {
+    // horizontal
+    b.x += b.vx;
+    const top = b.y - b.h + 2, bot = b.y - 2;
+    if (b.vx > 0) { for (let yy = top; yy <= bot; yy += 14) if (solid(tileAt(b.x + b.w / 2, yy))) { b.x = Math.floor((b.x + b.w / 2) / T) * T - b.w / 2 - 0.01; b.vx = 0; break; } }
+    else if (b.vx < 0) { for (let yy = top; yy <= bot; yy += 14) if (solid(tileAt(b.x - b.w / 2, yy))) { b.x = (Math.floor((b.x - b.w / 2) / T) + 1) * T + b.w / 2 + 0.01; b.vx = 0; break; } }
+    for (let yy = top; yy <= bot; yy += 14) { const v = solid(tileAt(b.x + b.w / 2 - 1, bot)) || solid(tileAt(b.x - b.w / 2 + 1, bot)); if (!v) break; }
+    // vertical
+    b.y += b.vy; b.onG = false;
+    const xs = [b.x - b.w / 2 + 2, b.x, b.x + b.w / 2 - 2];
+    if (b.vy >= 0) {
+      for (let r = Math.floor(prevBottom / T); r <= Math.floor(b.y / T); r++) {
+        let hit = false;
+        for (const xx of xs) { const v = tileAt(xx, r * T + 1); if (solid(v) || (oneway(v) && prevBottom <= r * T + 0.5)) hit = true; }
+        if (hit && b.y >= r * T) { b.y = r * T; b.vy = 0; b.onG = true; break; }
+      }
+      // plataformas de hielo (enemigos congelados)
+      if (!b.onG && b === P) for (const d of allFrozen()) {
+        if (Math.abs(P.x - d.x) < d.hw + 8 && prevBottom <= d.top + 1 && P.y >= d.top) { P.y = d.top; P.vy = 0; P.onG = true; }
+      }
+    } else {
+      for (const xx of xs) if (solid(tileAt(xx, b.y - b.h))) { b.y = (Math.floor((b.y - b.h) / T) + 1) * T + b.h; b.vy = 0; break; }
+    }
+  }
+  function allFrozen() {
+    const out = [];
+    ents.dogs.forEach(d => { if (d.frz > 0) out.push({ x: d.x, top: d.y - 48, hw: 30 }); });
+    ents.motos.forEach(m => { if (m.frz > 0) out.push({ x: m.x, top: m.y - 70, hw: 48 }); });
+    return out;
+  }
+
+  function hurt(from) {
+    if (P.inv > 0) return;
+    P.hearts--; P.inv = 110; P.vy = -6; P.vx = (P.x < from ? -1 : 1) * 4; shake = 10; SFX.hurt();
+    pop(P.x, P.y - 80, '¡AUCH!', '#ef3b2c');
+    if (P.gun) {                                         // se le cae la pistola
+      P.gun = false;
+      ents.gunDrop = { x: P.x, y: P.y - 40, vx: (P.x < from ? 1 : -1) * 3, vy: -7, t: 300, w: 30, h: 20, onG: false };
+      say(null, 'Se te cayó la pistola congeladora. Recógela antes de que desaparezca.', 2600);
+    }
+    if (P.hearts <= 0) gameOver();
+  }
+
+  /* ================= ACTUALIZAR JUEGO ================= */
+  function updatePlay() {
+    const ax = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (ax) { P.vx += ax * 0.42; P.face = ax; } else P.vx *= P.onG ? 0.74 : 0.94;
+    P.vx = Math.max(-3.4, Math.min(3.4, P.vx)); if (Math.abs(P.vx) < 0.05) P.vx = 0;
+    if (take('jump')) P.buf = 8;
+    if (P.onG) P.coy = 7; else if (P.coy > 0) P.coy--;
+    if (P.buf > 0) { P.buf--; if (P.coy > 0) { P.vy = -9.6; P.coy = 0; P.buf = 0; P.onG = false; SFX.jump(); } }
+    if (!keys.jump && P.vy < -3.5) P.vy = -3.5;
+    P.vy = Math.min(P.vy + 0.42, 10);
+    const pb = P.y; moveBody(P, pb);
+    if (P.onG && !ents.gaps.some(([a, b]) => P.x > a * T - 30 && P.x < (b + 1) * T + 30)) P.safeX = P.x;
+    if (P.x < 20) P.x = 20;
+    if (P.y > VH + 80) { P.hearts--; shake = 8; SFX.hurt(); if (P.hearts <= 0) return gameOver(); P.x = P.safeX; P.y = GY - 40; P.vy = 0; P.vx = 0; P.inv = 90; }
+    if (P.inv > 0) P.inv--;
+    if (P.act > 0) P.act--;
+    P.anim += Math.abs(P.vx) * 0.06 + 0.02;
+
+    // lanzar pollo (entrega)
+    if (take('throw') && P.act <= 0) {
+      P.act = 16; P.actK = 'point'; SFX.throw();
+      shots.push({ k: 'pack', x: P.x + P.face * 30, y: P.y - 44, vx: P.face * 6 + P.vx * 0.4, vy: -5.2, g: 0.3, life: 120 });
+    }
+    // disparo congelante
+    if (take('ice')) {
+      if (P.gun && P.act <= 0) {
+        P.act = 18; P.actK = 'fire'; SFX.ice();
+        shots.push({ k: 'ice', x: P.x + P.face * 40, y: P.y - 40, vx: P.face * 7.5, vy: 0, g: 0, life: 46 });
+        burst(P.x + P.face * 44, P.y - 40, '#bff1ff', 5);
+      } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre del toldo.', 2200);
+    }
+
+    // cofre
+    const ch = ents.chest;
+    if (!ch.open && Math.abs(P.x - ch.x) < 34 && Math.abs(P.y - ch.y) < 50) {
+      ch.open = true; P.gun = true; SFX.chest(); burst(ch.x, ch.y - 30, '#ffd34d', 18);
+      pop(ch.x, ch.y - 70, '¡PISTOLA CONGELADORA!', '#bff1ff');
+      say('Norman', 'Con esto los perros se quedan quietitos un rato. Tecla C para disparar.', 3200);
+    }
+    // pistola caída
+    const g = ents.gunDrop;
+    if (g) {
+      g.vy = Math.min(g.vy + 0.4, 9); const gp = g.y; moveBody(g, gp); if (g.onG) g.vx *= 0.8;
+      g.t--;
+      if (g.y > VH + 40 || g.t <= 0) { ents.gunDrop = null; ents.chest.open = false; say(null, 'La pistola volvió a su cofre.', 1800); }
+      else if (Math.abs(P.x - g.x) < 30 && Math.abs(P.y - g.y) < 50 && P.inv < 70) { P.gun = true; ents.gunDrop = null; SFX.chest(); pop(P.x, P.y - 80, '¡LA TENGO!', '#bff1ff'); }
+    }
+
+    // proyectiles
+    shots.forEach(s => {
+      s.vy += s.g; s.x += s.vx; s.y += s.vy; s.life--;
+      if (solid(tileAt(s.x, s.y))) { s.life = 0; burst(s.x, s.y, s.k === 'ice' ? '#bff1ff' : '#ffa700', 6); }
+      if (s.k === 'pack') {
+        ents.customers.forEach(c => {
+          if (!c.done && Math.abs(s.x - c.x) < 24 && s.y > c.y - 70 && s.y < c.y) {
+            c.done = true; c.t = 0; s.life = 0; P.del++; P.score += 100; SFX.deliver();
+            pop(c.x, c.y - 90, ['¡GRACIAS NORMAN!', '¡FELIZ NAVIDAD!', '¡QUE RICO!', '¡JUSTO A TIEMPO!'][c.k], '#ffd300');
+            burst(c.x, c.y - 50, '#ffd300', 14);
+          }
+        });
+        ents.dogs.forEach(d => {
+          if (d.st === 'walk' && !d.frz && Math.abs(s.x - d.x) < 30 && Math.abs(s.y - (d.y - 20)) < 26) {
+            d.st = 'happy'; d.t = 0; s.life = 0; P.score += 50; pop(d.x, d.y - 60, '¡GUAU!', '#ffffff'); SFX.egg();
+          }
+        });
+      } else {
+        const hit = (o, hw, hh) => Math.abs(s.x - o.x) < hw && s.y > o.y - hh && s.y < o.y;
+        ents.dogs.forEach(d => {
+          if (d.st === 'walk' && hit(d, 32, 44)) {
+            s.life = 0;
+            if (d.frz > 0) { d.st = 'gone'; SFX.shatter(); shatter(d.x, d.y - 24); P.score += 80; }
+            else { d.frz = 300; SFX.freeze(); burst(d.x, d.y - 24, '#bff1ff', 12); pop(d.x, d.y - 64, '¡CONGELADO!', '#bff1ff'); }
+          }
+        });
+        ents.motos.forEach(m => {
+          if (hit(m, 50, 70)) { s.life = 0; m.frz = 360; SFX.freeze(); burst(m.x, m.y - 34, '#bff1ff', 16); pop(m.x, m.y - 90, '¡FRENADA EN SECO!', '#bff1ff'); }
+        });
+      }
+    });
+    shots = shots.filter(s => s.life > 0 && s.y < VH + 40);
+
+    // vecinos
+    ents.customers.forEach(c => c.t++);
+    // perros
+    ents.dogs.forEach(d => {
+      d.t++;
+      if (d.st === 'gone') return;
+      if (d.frz > 0) { d.frz--; return; }
+      if (d.st === 'happy') return;
+      if (d.st === 'flee') { d.x += d.vx; d.y += d.vy; d.vy += 0.4; if (d.y > VH + 60) d.st = 'gone'; return; }
+      d.x += d.vx; if (d.x < d.min || d.x > d.max) d.vx *= -1;
+      if (Math.abs(d.x - P.x) < 34 && P.y > d.y - 46 && P.y - P.h < d.y) {
+        if (P.vy > 1 && P.y < d.y - 22) { d.st = 'flee'; d.vx = P.face * 3; d.vy = -5; P.vy = -7; SFX.stomp(); P.score += 30; pop(d.x, d.y - 60, '¡FUERA!', '#ffffff'); }
+        else hurt(d.x);
+      }
+    });
+    // mototaxi
+    if (!ents.motoTriggered && P.x > 47 * T) {
+      ents.motoTriggered = true; ents.motos.push({ x: camX + VW + 80, y: GY, vx: -4.2, frz: 0, t: 0 });
+      say(null, '¡Cuidado, mototaxi! Sáltala o congélala.', 2000);
+    }
+    ents.motos.forEach(m => {
+      m.t++;
+      if (m.frz > 0) { m.frz--; return; }
+      m.x += m.vx;
+      if (Math.abs(m.x - P.x) < 46 && P.y > m.y - 62 && P.y - P.h < m.y) {
+        if (P.vy > 1 && P.y < m.y - 40) { P.vy = -8; SFX.stomp(); } else hurt(m.x);
+      }
+    });
+    ents.motos = ents.motos.filter(m => m.x > -200);
+
+    // huevos dorados
+    ents.eggs.forEach(e => {
+      if (!e.got && Math.abs(P.x - e.x - 10) < 24 && P.y > e.y && P.y - P.h < e.y + 22) {
+        e.got = true; P.eggs++; P.score += 10; SFX.egg(); burst(e.x + 10, e.y + 10, '#ffd34d', 6);
+      }
+    });
+
+    // tienda (meta)
+    const st = ents.store;
+    if (P.x > st.x + 20 && P.x < st.x + 124 && P.onG) {
+      if (P.del >= 3) return finishLevel();
+      if (!msg || msg.kind !== 'store') { say(null, 'Te faltan ' + (3 - P.del) + ' pedidos por entregar. Lanza el pollo con la tecla X a los vecinos que lo esperan.', 2600); msg && (msg.kind = 'store'); }
+    }
+
+    // cámara
+    const target = Math.max(0, Math.min(COLS * T - VW, P.x - VW * 0.38));
+    camX += (target - camX) * 0.12;
+  }
+
+  /* ================= PARTÍCULAS ================= */
+  function pop(x, y, text, color) { parts.push({ k: 'text', x, y, text, color, t: 0, life: 70 }); }
+  function burst(x, y, color, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 3; parts.push({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, color, t: 0, life: 24 + Math.random() * 16 }); } }
+  function shatter(x, y) { parts.push({ k: 'img', img: 'ice_shatter', x, y, t: 0, life: 30 }); burst(x, y, '#bff1ff', 20); }
+  function smoke(x, y) { parts.push({ k: 'smoke', x, y, vx: 0.3 + Math.random() * 0.4, vy: -0.6 - Math.random() * 0.4, r: 4 + Math.random() * 4, t: 0, life: 70 }); }
+  function updateParts() {
+    parts.forEach(p => { p.t++; if (p.k === 'dot') { p.x += p.vx; p.y += p.vy; p.vy += 0.12; } if (p.k === 'smoke') { p.x += p.vx; p.y += p.vy; p.r += 0.12; } if (p.k === 'text') p.y -= 0.6; });
+    parts = parts.filter(p => p.t < p.life);
+  }
+
+  /* ================= DIBUJO ================= */
+  function draw(img, x, y, flip) { const c = IMG[img + (flip ? '_L' : '')]; if (c) ctx.drawImage(c, Math.round(x), Math.round(y)); return c; }
+  function drawAnchored(img, x, y, flip) { const c = IMG[img]; if (!c) return; draw(img, x - c.width / 2, y - c.height, flip); }
+
+  function drawWorld() {
+    ctx.drawImage(IMG.sky, 0, 0);
+    const fx = -(camX * 0.18) % 640; ctx.drawImage(IMG.far, Math.floor(fx), 0); ctx.drawImage(IMG.far, Math.floor(fx) + 640, 0);
+    const mx = -(camX * 0.45) % 1280; ctx.drawImage(IMG.mid, Math.floor(mx), 0); ctx.drawImage(IMG.mid, Math.floor(mx) + 1280, 0);
+    ctx.save();
+    ctx.translate(-Math.round(camX) + (shake ? (Math.random() * shake - shake / 2) | 0 : 0), 0);
+    if (shake) shake--;
+    // calzada
+    ctx.fillStyle = '#2a2850'; ctx.fillRect(camX - 10, GY + 20, VW + 20, VH);
+    // postes con guirnaldas navideñas
+    const p0 = Math.floor(camX / 256) * 256 - 256;
+    for (let x = p0; x < camX + VW + 256; x += 256) lamp(x + 128, x + 384);
+    // camión, tienda
+    const tr = ents.truck;
+    draw(scene && scene.doorOpen ? 'truckOpen' : 'truck', tr.x + (scene && scene.truckShake ? ((frame >> 1) % 2 ? 2 : -2) : 0), tr.y - IMG.truck.height + 4);
+    poste(tr.x + 292, tr.y);
+    draw('store', ents.store.x, GY - IMG.store.height + 2);
+    // fichas
+    const c0 = Math.max(0, Math.floor(camX / T)), c1 = Math.min(COLS - 1, c0 + 21);
+    for (let r = 0; r < 12; r++) for (let c = c0; c <= c1; c++) {
+      const v = grid[r][c]; if (!v) continue;
+      const x = c * T, y = r * T;
+      if (v === 1) ctx.drawImage(r === GROUND ? IMG.t_adoquin : IMG.t_tierra, x, y);
+      else if (v === 2) ctx.drawImage(IMG.t_balcon, x, y);
+      else if (v === 3) ctx.drawImage(IMG.t_caja, x, y);
+      else if (v === 4) ctx.drawImage(IMG.t_toldoB, x, y);
+      else if (v === 5) ctx.drawImage(IMG.t_toldoA, x, y);
+    }
+    // zanjas con barrera de obra
+    ents.gaps.forEach(([a, b]) => { barrier(a * T - 4, GY); barrier((b + 1) * T - 22, GY); });
+    // cofre
+    const ch = ents.chest;
+    draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
+    if (!ch.open) { const by = Math.sin(frame / 10) * 2; ctx.globalAlpha = 0.5 + Math.sin(frame / 8) * 0.3; draw('ice_gun', ch.x - 22, ch.y - 74 + by); ctx.globalAlpha = 1; }
+    // huevos
+    ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
+    // vecinos
+    ents.customers.forEach(c => {
+      const im = c.done ? 'personHappy' + c.k : 'person' + c.k;
+      const jump = c.done && c.t < 60 ? -Math.abs(Math.sin(c.t / 6)) * 10 : 0;
+      drawAnchored(im, c.x, c.y + jump, c.x > P.x);
+      if (!c.done) draw('bubble', c.x - 18, c.y - 110 + Math.sin(frame / 14) * 3);
+    });
+    // perros
+    ents.dogs.forEach(d => {
+      if (d.st === 'gone') return;
+      const im = d.st === 'happy' ? 'dogHappy' : ((d.t >> 3) % 2 ? 'dog1' : 'dog0');
+      const flip = d.st === 'happy' ? d.x > P.x : d.vx < 0;
+      if (d.frz > 0) frozen(im, d.x, d.y, flip, d.frz, 64, 48);
+      else drawAnchored(im, d.x, d.y, flip);
+      if (d.st === 'happy') draw('pack', d.x + (flip ? -44 : 14), d.y - 24);
+    });
+    ents.motos.forEach(m => {
+      const im = (m.t >> 2) % 2 ? 'moto1' : 'moto0';
+      if (m.frz > 0) frozen(im, m.x, m.y, true, m.frz, 104, 74); else drawAnchored(im, m.x, m.y + 2, true);
+    });
+    // pistola caída
+    const g = ents.gunDrop; if (g && (g.t > 90 || (frame >> 2) % 2)) draw('ice_gun', g.x - 22, g.y - 22);
+    // proyectiles
+    shots.forEach(s => {
+      if (s.k === 'pack') draw('pack', s.x - 14, s.y - 12);
+      else draw('ice_beam', s.vx > 0 ? s.x - 46 : s.x, s.y - 9, s.vx < 0);
+    });
+    // Norman
+    if (mode === 'play' || mode === 'win') drawNorman();
+    else if (scene) scene.drawActors();
+    // partículas
+    parts.forEach(p => {
+      if (p.k === 'dot') { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3); }
+      else if (p.k === 'smoke') { ctx.fillStyle = `rgba(200,204,230,${0.5 * (1 - p.t / p.life)})`; circle(ctx, Math.round(p.x), Math.round(p.y), Math.round(p.r)); }
+      else if (p.k === 'img') { ctx.globalAlpha = 1 - p.t / p.life; drawAnchored(p.img, p.x, p.y + 26); ctx.globalAlpha = 1; }
+      else if (p.k === 'text') { const w = p.text.length * 8; ctxText(ctx, p.text, Math.round(p.x - w / 2), Math.round(p.y), p.color, 2, '#120f3d'); }
+    });
+    ctx.restore();
+  }
+  function frozen(im, x, y, flip, t, w, h) {
+    const c = IMG[im + (flip ? '_L' : '')]; const ox = Math.round(x - c.width / 2), oy = Math.round(y - c.height);
+    const shiver = t < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0;
+    ctx.drawImage(c, ox + shiver, oy);
+    ctx.globalCompositeOperation = 'source-atop';
+    // tinte de hielo solo sobre el sprite: se dibuja en un lienzo temporal
+    ctx.globalCompositeOperation = 'source-over';
+    const tmp = frozen.tmp || (frozen.tmp = document.createElement('canvas'));
+    tmp.width = c.width; tmp.height = c.height; const tc = tmp.getContext('2d');
+    tc.drawImage(c, 0, 0); tc.globalCompositeOperation = 'source-atop'; tc.fillStyle = 'rgba(150,225,255,0.65)'; tc.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(tmp, ox + shiver, oy);
+    // bloque de hielo
+    const bx = Math.round(x - w / 2) + shiver, by = Math.round(y - h);
+    ctx.fillStyle = 'rgba(190,240,255,0.32)'; ctx.fillRect(bx, by, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(bx, by, w, 2); ctx.fillRect(bx, by, 2, h); ctx.fillRect(bx + 5, by + 5, 10, 2); ctx.fillRect(bx + 5, by + 5, 2, 8);
+    ctx.fillStyle = 'rgba(70,150,210,0.8)'; ctx.fillRect(bx, by + h - 2, w, 2); ctx.fillRect(bx + w - 2, by, 2, h);
+    ctx.fillStyle = '#120f3d'; ctx.fillRect(bx - 1, by - 1, w + 2, 1); ctx.fillRect(bx - 1, by + h, w + 2, 1); ctx.fillRect(bx - 1, by, 1, h); ctx.fillRect(bx + w, by, 1, h);
+  }
+  function lamp(x, nextX) {
+    ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 3, GY - 150, 6, 150);
+    ctx.fillStyle = '#5d6380'; ctx.fillRect(x - 2, GY - 150, 4, 150);
+    ctx.fillStyle = '#5d6380'; ctx.fillRect(x - 2, GY - 152, 22, 4); ctx.fillStyle = '#ffe98a'; ctx.fillRect(x + 12, GY - 148, 10, 4);
+    ctx.fillStyle = 'rgba(255,233,138,0.10)'; ctx.beginPath(); ctx.moveTo(x + 12, GY - 144); ctx.lineTo(x + 50, GY); ctx.lineTo(x - 16, GY); ctx.fill();
+    // guirnalda hasta el siguiente poste
+    const cols = ['#ef3b2c', '#ffd300', '#2f9e44', '#ffffff', '#ffa700'];
+    for (let i = 0; i <= 32; i++) {
+      const t = i / 32, px = x + (nextX - x) * t, py = GY - 140 + Math.sin(t * Math.PI) * 30;
+      ctx.fillStyle = '#120f3d'; ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+      if (i % 2 === 0) { const on = ((i + (frame >> 4)) % 3) !== 0; ctx.fillStyle = on ? cols[(i / 2) % 5] : '#3a3858'; ctx.fillRect(Math.round(px) - 1, Math.round(py) + 2, 4, 4); }
+    }
+  }
+  function poste(x, gy) { ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 5, gy - 170, 10, 170); ctx.fillStyle = '#a3a9c2'; ctx.fillRect(x - 4, gy - 170, 7, 170); ctx.fillStyle = '#5d6380'; ctx.fillRect(x + 1, gy - 170, 2, 170); ctx.fillStyle = '#a3a9c2'; ctx.fillRect(x - 30, gy - 166, 60, 4); }
+  function barrier(x, gy) {
+    ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 1, gy - 31, 28, 20); ctx.fillRect(x + 2, gy - 12, 3, 12); ctx.fillRect(x + 20, gy - 12, 3, 12);
+    for (let i = 0; i < 26; i++) { ctx.fillStyle = Math.floor(i / 4) % 2 ? '#ffffff' : '#ffa700'; ctx.fillRect(x + i, gy - 30, 1, 18); }
+  }
+
+  function normanFrame() {
+    if (P.act > 0) return P.actK === 'fire' ? 'ice_fire' : 'norman_point';
+    if (!P.onG) return 'norman_jump';
+    if (Math.abs(P.vx) > 0.3) return ['norman_walk1', 'norman_walk2', 'norman_walk3', 'norman_walk2'][Math.floor(P.anim) % 4];
+    return P.gun ? 'ice_fire' : 'norman_walk2';
+  }
+  function drawNorman() {
+    if (P.inv > 0 && (P.inv >> 2) % 2) return;
+    const im = normanFrame(); const flip = P.face < 0; const c = IMG[im];
+    const bob = (P.onG && Math.abs(P.vx) > 0.3 && Math.floor(P.anim) % 2) ? -1 : 0;
+    // bolsa mágica a la espalda
+    draw('bag', P.x - (flip ? -6 : 34), P.y - 52 + bob, flip);
+    draw(im, P.x - c.width / 2 + (im === 'ice_fire' ? (flip ? -14 : 14) : 0), P.y - c.height + 2 + bob, flip);
+    if (P.gun && im !== 'ice_fire') draw('ice_gun', P.x + (flip ? -30 : 6), P.y - 36 + bob, flip);
+  }
+
+  function drawHUD() {
+    for (let i = 0; i < 3; i++) ctx.drawImage(i < P.hearts ? IMG.heart : IMG.heartE, 12 + i * 24, 12);
+    ctx.drawImage(IMG.drum, 92, 8);
+    ctxText(ctx, P.del + '/3', 120, 14, '#ffffff', 3, '#120f3d');
+    ctx.drawImage(IMG.egg0, 180, 8);
+    ctxText(ctx, 'x' + P.eggs, 204, 14, '#ffd34d', 3, '#120f3d');
+    if (P.gun) { ctx.fillStyle = 'rgba(18,15,61,0.6)'; ctx.fillRect(254, 6, 56, 30); ctx.drawImage(IMG.ice_gun, 260, 9); }
+    const sc = String(P.score).padStart(5, '0');
+    ctxText(ctx, sc, VW - 12 - sc.length * 12 + 3, 14, '#ffffff', 3, '#120f3d');
+  }
+
+  /* ================= INTRO (CINEMÁTICA) ================= */
+  function makeScene() {
+    const N = { x: 0, y: 0, vy: 0, img: 'norman_idle_xmas', flip: false, show: false, alpha: 1, chute: false };
+    const SL = { x: -260, y: 46 };
+    const sc = { N, SL, step: 0, t: 0, doorOpen: false, truckShake: false, done: false, waiting: false };
+    const steps = [
+      { say: [null, '24 de diciembre, Av. Larco, Trujillo. El camión de Noraves chocó contra un poste y los pedidos de Nochebuena se quedaron adentro.'] },
+      { run: s => { SL.x += 3.2; if (SL.x > 150) return true; } },
+      { say: ['Papá Noel', '¡Jo, jo, jo! Hasta aquí te llevo, Norman. ¡Feliz Navidad!'] },
+      { say: ['Norman', '¡Gracias, Papá Noel! Ningún vecino se queda sin su pollo esta noche.'] },
+      { run: s => {
+        if (s.t === 1) { N.show = true; N.x = SL.x + 76; N.y = SL.y + 60; N.vy = -5; N.img = 'norman_jump_xmas'; SFX.jump(); }
+        SL.x += 3.6; N.vy = N.chute ? Math.min(N.vy + 0.05, 1.3) : N.vy + 0.32; N.y += N.vy; N.x += N.chute ? Math.sin(s.t / 18) * 0.6 : 1.2;
+        if (!N.chute && s.t > 34) { N.chute = true; N.vy = -1; SFX.chest(); N.img = 'norman_idle_xmas'; }
+        if (N.y >= GY) { N.y = GY; N.chute = false; burst(N.x, GY - 4, '#ffffff', 10); return true; }
+      } },
+      { run: s => { N.img = ['norman_walk1_xmas', 'norman_walk2_xmas', 'norman_walk3_xmas', 'norman_walk2_xmas'][(s.t >> 3) % 4]; N.flip = N.x > 232; N.x += N.x < 232 ? 1.6 : -1.6; if (Math.abs(N.x - 232) < 2) return true; } },
+      { run: s => { if (s.t === 1) { sc.doorOpen = true; SFX.stomp(); } N.img = 'norman_back_xmas'; if (s.t > 20) N.alpha = Math.max(0, 1 - (s.t - 20) / 18); if (s.t > 42) { N.show = false; sc.doorOpen = false; return true; } } },
+      { run: s => { sc.truckShake = true; if (s.t % 5 === 0) burst(ents.truck.x + 20 + Math.random() * 240, GY - 40 - Math.random() * 90, ['#ffd300', '#ffffff', '#ffa700'][s.t % 3], 3); if (s.t > 70) { sc.truckShake = false; return true; } } },
+      { run: s => { if (s.t === 1) { sc.doorOpen = true; N.show = true; N.alpha = 1; N.img = 'norman_idle'; N.x = 236; N.flip = false; burst(236, GY - 40, '#ffd300', 26); SFX.deliver(); } if (s.t > 30) { sc.doorOpen = false; return true; } } },
+      { say: ['Norman', 'Uniforme puesto y bolsa mágica de Noraves lista. Esta bolsa nunca se vacía.'] },
+      { say: [null, 'Entrega 3 pedidos y llega a la tienda Noraves de Av. Larco. Hay un cofre en un toldo con algo especial.'] },
+    ];
+    sc.update = () => {
+      const st = steps[sc.step]; if (!st) { sc.done = true; return; }
+      sc.t++;
+      if (st.say) {
+        if (!sc.waiting) { sc.waiting = true; dialog(st.say[0], st.say[1], true); }
+        if (take('ok') || take('jump') || take('throw') || tapped) { tapped = false; sc.waiting = false; hideDialog(); sc.step++; sc.t = 0; }
+      } else if (st.run(sc)) { sc.step++; sc.t = 0; }
+      if (frame % 6 === 0) smoke(ents.truck.x + 262, GY - 60);
+    };
+    sc.drawActors = () => {
+      // trineo
+      const sl = (frame >> 3) % 2 ? 'sleigh1' : 'sleigh0';
+      if (SL.x > -260 && SL.x < VW + 40) {
+        draw(sl, SL.x, SL.y + Math.sin(frame / 12) * 4);
+        if (sc.step < 4) { const c = IMG.norman_idle_xmas; ctx.save(); ctx.beginPath(); ctx.rect(SL.x, 0, 200, SL.y + 44 + Math.sin(frame / 12) * 4); ctx.clip(); draw('norman_idle_xmas', SL.x + 46 - c.width / 2 + 26, SL.y + 50 - c.height + 10 + Math.sin(frame / 12) * 4); ctx.restore(); }
+        for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#ffd300', '#ffffff', '#ffa700'][(frame + i) % 3]; ctx.fillRect(SL.x - 10 - i * 14 - (frame % 14), SL.y + 70 + i * 3, 3, 3); }
+      }
+      if (N.show) {
+        if (N.chute) draw('chute', N.x - IMG.chute.width / 2, N.y - 74 - IMG.chute.height + 18);
+        ctx.globalAlpha = N.alpha; const c = IMG[N.img];
+        draw(N.img, N.x - c.width / 2, N.y - c.height + 2, N.flip); ctx.globalAlpha = 1;
+      }
+    };
+    return sc;
+  }
+
+  /* ================= INTERFAZ (DOM) ================= */
+  const $ = id => document.getElementById(id);
+  let tapped = false, dlgTimer = null;
+  $('stage').addEventListener('pointerdown', e => { if (!e.target.closest('[data-k]') && !e.target.closest('button')) tapped = true; });
+  function dialog(who, text, wait) {
+    const d = $('dialog'); d.hidden = false;
+    $('dlgWho').textContent = who || ''; $('dlgWho').hidden = !who;
+    $('dlgPortrait').hidden = who !== 'Norman';
+    $('dlgText').textContent = text; $('dlgNext').hidden = !wait;
+  }
+  function hideDialog() { $('dialog').hidden = true; }
+  function say(who, text, ms) {
+    dialog(who, text, false); msg = { kind: '' }; clearTimeout(dlgTimer);
+    dlgTimer = setTimeout(() => { hideDialog(); msg = null; }, ms || 2400);
+  }
+
+  function startIntro() {
+    buildLevel(); resetPlayer(); mode = 'intro'; scene = makeScene(); camX = 0;
+    $('title').hidden = true; $('skip').hidden = false; tapped = false;
+  }
+  function startPlay() {
+    mode = 'play'; scene = null; hideDialog(); $('skip').hidden = true;
+    P.x = 236; P.y = GY; P.face = 1;
+    $('hint').hidden = false; setTimeout(() => { $('hint').hidden = true; }, 6000);
+  }
+  function finishLevel() {
+    mode = 'win'; SFX.deliver(); hideDialog();
+    $('endTitle').textContent = '¡Pedidos entregados en Av. Larco!';
+    $('endText').textContent = `Entregaste ${P.del} de 4 pedidos y juntaste ${P.eggs} huevos dorados. Puntaje: ${P.score}. Siguiente parada: Chan Chan.`;
+    $('end').hidden = false;
+    try { const b = +localStorage.getItem('norman_best') || 0; if (P.score > b) localStorage.setItem('norman_best', P.score); } catch (e) { /* sin almacenamiento */ }
+  }
+  function gameOver() {
+    mode = 'over'; hideDialog();
+    $('endTitle').textContent = 'Los perros te ganaron esta vez';
+    $('endText').textContent = `Llevabas ${P.del} pedidos entregados. Consejo: lanza pollo a los perros y se quedan comiendo tranquilos.`;
+    $('end').hidden = false;
+  }
+  $('play').addEventListener('click', () => { beep(1, 1, 0.01); startIntro(); });
+  $('skip').addEventListener('click', () => { if (mode === 'intro') startPlay(); });
+  $('again').addEventListener('click', () => { $('end').hidden = true; buildLevel(); resetPlayer(); startPlay(); });
+
+  /* ================= BUCLE ================= */
+  function drawTitle() {
+    ctx.drawImage(IMG.sky, 0, 0); ctx.drawImage(IMG.far, 0, 0); ctx.drawImage(IMG.mid, -(frame * 0.3 % 1280), 0); ctx.drawImage(IMG.mid, 1280 - (frame * 0.3 % 1280), 0);
+    ctx.fillStyle = '#2a2850'; ctx.fillRect(0, GY + 20, VW, VH);
+    for (let c = 0; c < 21; c++) { ctx.drawImage(IMG.t_adoquin, c * T, GY); ctx.drawImage(IMG.t_tierra, c * T, GY + T); ctx.drawImage(IMG.t_tierra, c * T, GY + 2 * T); }
+    const c = IMG.norman_idle; ctx.drawImage(c, 300 - c.width / 2 + 160, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
+    const sx = (frame * 2.2) % (VW + 400) - 300; draw((frame >> 3) % 2 ? 'sleigh1' : 'sleigh0', sx, 40 + Math.sin(frame / 14) * 6);
+  }
+  let last = 0, acc = 0;
+  function loop(ts) {
+    acc += Math.min(100, ts - last); last = ts;
+    while (acc >= 1000 / 60) {
+      acc -= 1000 / 60; frame++;
+      if (mode === 'intro') { scene.update(); if (scene.done) startPlay(); }
+      else if (mode === 'play') updatePlay();
+      updateParts();
+      for (const k in pressed) if (mode !== 'intro') pressed[k] = false;
+    }
+    if (mode === 'title') drawTitle();
+    else { drawWorld(); if (mode !== 'intro') drawHUD(); }
+    requestAnimationFrame(loop);
+  }
+
+  function fit() {
+    const st = $('stage'); const W = innerWidth, H = innerHeight - (matchMedia('(pointer:coarse)').matches ? 0 : 0);
+    const s = Math.min(W / VW, H / VH); const k = s >= 1 ? Math.floor(s * 2) / 2 : s;
+    st.style.width = Math.floor(VW * k) + 'px'; st.style.height = Math.floor(VH * k) + 'px';
+  }
+  addEventListener('resize', fit);
+
+  loadPNGs().then(() => {
+    buildProcedural(); buildBackground(); buildLevel(); fit();
+    $('loading').hidden = true; $('title').hidden = false;
+    requestAnimationFrame(t => { last = t; loop(t); });
+  });
+  window.__NORMAN = { P, get mode() { return mode; }, startIntro, startPlay, get ents() { return ents; } };
+})();
