@@ -198,7 +198,7 @@
   }
 
   /* ---------- PAPÁ NOEL EN TRINEO ---------- */
-  function sleigh(frame) {
+  function sleigh(frame, noSack) {
     const p = new PB(100, 42);
     // reno
     const lf = frame % 2 === 0;
@@ -217,8 +217,7 @@
     // riendas
     p.line(40, 17, 83, 16, 't');
     // trineo
-    p.ellK(12, 13, 6, 6, 'T');
-    p.rectK(18, 6, 4, 5, 'H'); p.rect(19, 6, 1, 5, 'R');
+    if (!noSack) { p.ellK(12, 13, 6, 6, 'T'); p.rectK(18, 6, 4, 5, 'H'); p.rect(19, 6, 1, 5, 'R'); }
     p.ell(30, 9, 5, 4.4, 'S');
     p.ell(30, 13, 5.2, 4.4, 'W', (x, y) => y >= 10);
     p.ell(29.5, 6, 5, 3.4, 'R', (x, y) => y <= 6); p.ell(23, 4, 2.6, 2, 'R'); p.ellK(20, 5, 1.6, 1.6, 'W');
@@ -307,6 +306,39 @@
     if (o.hat === 'santa') { p.ell(9, 3, 5.5, 3, 'R', (x, y) => y <= 3); p.rect(3, 3, 13, 2, 'W'); p.ell(15, 1.5, 1.4, 1.4, 'W'); }
     p.set(7, 8, 'E'); p.set(11, 8, 'E');
     p.row(10, 8, o.arms === 'up' ? 'MPM' : 'M.M'); if (o.arms !== 'up') p.set(9, 11, 'M');
+    return p.finish();
+  }
+
+  /* ---------- RATERO (capucha azul, antifaz rojo, costal con pollo) ---------- */
+  function thief(frame, o) {
+    o = Object.assign({ stunned: false }, o);
+    const p = new PB(28, 36); p.ox = 2;
+    const a = frame % 2;
+    // costal a la espalda (izquierda) con pollo asomando
+    p.ellSK(4.5, 17, 4.5, 5.5, 'G'); p.ell(4.5, 11, 2.4, 1.8, 'k'); p.set(3, 10, 'm'); p.set(5, 10, 'm');
+    // piernas
+    if (o.stunned) { p.rect(7, 24, 3, 7, 'b'); p.rect(13, 24, 3, 7, 'b'); p.rect(6, 31, 5, 2, 'X'); p.rect(13, 31, 5, 2, 'X'); }
+    else {
+      p.rect(7 + (a ? -1 : 1), 24, 3, 7, 'b'); p.rect(13 + (a ? 1 : -1), 24, 3, 7, 'b');
+      p.rect(6 + (a ? -2 : 1), 31, 5, 2, 'X'); p.rect(13 + (a ? 2 : -1), 31, 6, 2, 'X');
+    }
+    // polera con capucha
+    p.ellS(11.5, 19, 7, 6.5, 'B', (x, y) => y >= 14);
+    p.rect(5, 18, 14, 6, 'B'); p.rect(5, 22, 14, 2, 'b');
+    p.rect(10, 15, 1, 7, '3'); p.rect(13, 15, 1, 7, '3');
+    p.rect(8, 19, 8, 2, 'b');
+    // brazos
+    if (o.stunned) { p.rectK(2, 9, 2, 8, 'B'); p.rectK(19, 9, 2, 8, 'B'); p.rect(2, 7, 2, 2, 'D'); p.rect(19, 7, 2, 2, 'D'); }
+    else { p.rectK(18, 16 + a, 4, 3, 'B'); p.rect(22, 16 + a, 2, 3, 'D'); p.rectK(4, 16 - a, 3, 6, 'B'); }
+    // cabeza con capucha
+    p.ellSK(11.5, 9, 7, 7.5, 'B');
+    p.ell(12.5, 10, 4.6, 5, 'D');
+    // antifaz rojo con agujeros
+    p.rect(7, 8, 11, 3, 'R'); p.rect(5, 8, 2, 2, 'R'); p.row(7, 8, 'rrrrrrrrr');
+    if (o.stunned) { p.row(9, 9, 'X.X..X.X'); p.row(8, 10, 'X....X'); }
+    else { p.row(9, 9, 'VE...VE'); }
+    p.row(13, 11, 'ddd'); p.set(15, 12, 'd');
+    p.row(2, 9, 'bbbbb');
     return p.finish();
   }
 
@@ -547,6 +579,6 @@
     return p;
   }
 
-  root.SPR = { normanFront, normanSide, normanBack, parachute, sleigh, truck, person, dog, mototaxi, crab, pelican, lizard,
+  root.SPR = { normanFront, normanSide, normanBack, parachute, sleigh, truck, person, thief, dog, mototaxi, crab, pelican, lizard,
     chickenPack, rawChicken, jaba, chest, drumstick, egg, heart, bubble, store, tile };
 })(typeof window !== 'undefined' ? window : globalThis);

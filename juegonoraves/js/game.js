@@ -32,9 +32,9 @@
     both('truck', pb2(S.truck({ crashed: true })));
     both('truckOpen', pb2(S.truck({ crashed: true, doorOpen: true })));
     both('store', pb2(S.store()));
-    both('sleigh0', pb2(S.sleigh(0))); both('sleigh1', pb2(S.sleigh(1)));
+    both('sleigh0', pb2(S.sleigh(0))); both('sleigh1', pb2(S.sleigh(1))); both('sleighN0', pb2(S.sleigh(0, true))); both('sleighN1', pb2(S.sleigh(1, true)));
     both('chute', pb2(S.parachute()));
-    both('dog0', pb2(S.dog(0))); both('dog1', pb2(S.dog(1))); both('dogHappy', pb2(S.dog(0, { happy: true })));
+    both('dog0', pb2(S.thief(0))); both('dog1', pb2(S.thief(1))); both('dogHappy', pb2(S.thief(0, { stunned: true })));
     both('moto0', pb2(S.mototaxi(0))); both('moto1', pb2(S.mototaxi(1)));
     both('pack', pb2(S.rawChicken())); both('jabaS', pb2(S.jaba().finish())); both('egg0', pb2(S.egg(0))); both('egg1', pb2(S.egg(1)));
     both('bubble', pb2(S.bubble())); both('chest', pb2(S.chest(false))); both('chestOpen', pb2(S.chest(true)));
@@ -256,7 +256,7 @@
   }
   function allFrozen() {
     const out = [];
-    ents.dogs.forEach(d => { if (d.frz > 0) out.push({ x: d.x, top: d.y - 48, hw: 30 }); });
+    ents.dogs.forEach(d => { if (d.frz > 0) out.push({ x: d.x, top: d.y - 74, hw: 28 }); });
     ents.motos.forEach(m => { if (m.frz > 0) out.push({ x: m.x, top: m.y - 70, hw: 48 }); });
     return out;
   }
@@ -289,7 +289,7 @@
     if (P.y > VH + 80) { P.hearts--; shake = 8; SFX.hurt(); if (P.hearts <= 0) return gameOver(); P.x = P.safeX; P.y = GY - 40; P.vy = 0; P.vx = 0; P.inv = 90; }
     if (P.inv > 0) P.inv--;
     if (P.act > 0) P.act--;
-    P.anim += Math.abs(P.vx) * 0.06 + 0.02;
+    P.anim += Math.abs(P.vx) * 0.075 + 0.02;
 
     // lanzar pollo (entrega)
     if (take('throw') && P.act <= 0) {
@@ -300,8 +300,8 @@
     if (take('ice')) {
       if (P.gun && P.act <= 0) {
         P.act = 18; P.actK = 'fire'; SFX.ice();
-        shots.push({ k: 'ice', x: P.x + P.face * 40, y: P.y - 40, vx: P.face * 7.5, vy: 0, g: 0, life: 46 });
-        burst(P.x + P.face * 44, P.y - 40, '#bff1ff', 5);
+        shots.push({ k: 'ice', x: P.x + P.face * 62, y: P.y - 32, vx: P.face * 7.5, vy: 0, g: 0, life: 46 });
+        burst(P.x + P.face * 62, P.y - 34, '#bff1ff', 5);
       } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre del toldo.', 2200);
     }
 
@@ -310,7 +310,7 @@
     if (!ch.open && Math.abs(P.x - ch.x) < 34 && Math.abs(P.y - ch.y) < 50) {
       ch.open = true; P.gun = true; SFX.chest(); burst(ch.x, ch.y - 30, '#ffd34d', 18);
       pop(ch.x, ch.y - 70, '¡PISTOLA CONGELADORA!', '#bff1ff');
-      say('Norman', 'Con esto los perros se quedan quietitos un rato. Tecla C para disparar.', 3200);
+      say('Norman', 'Con esto los rateros se quedan quietos un buen rato. Tecla C para disparar.', 3200);
     }
     // pistola caída
     const g = ents.gunDrop;
@@ -334,14 +334,14 @@
           }
         });
         ents.dogs.forEach(d => {
-          if (d.st === 'walk' && !d.frz && Math.abs(s.x - d.x) < 30 && Math.abs(s.y - (d.y - 20)) < 26) {
-            d.st = 'happy'; d.t = 0; s.life = 0; P.score += 50; pop(d.x, d.y - 60, '¡GUAU!', '#ffffff'); SFX.egg();
+          if (d.st === 'walk' && !d.frz && Math.abs(s.x - d.x) < 26 && s.y > d.y - 74 && s.y < d.y) {
+            d.st = 'happy'; d.t = 0; d.stun = 150; s.life = 0; P.score += 50; pop(d.x, d.y - 80, '¡PLAF!', '#ffffff'); SFX.stomp();
           }
         });
       } else {
         const hit = (o, hw, hh) => Math.abs(s.x - o.x) < hw && s.y > o.y - hh && s.y < o.y;
         ents.dogs.forEach(d => {
-          if (d.st === 'walk' && hit(d, 32, 44)) {
+          if (d.st !== 'gone' && d.st !== 'flee' && hit(d, 28, 74)) {
             s.life = 0;
             if (d.frz > 0) { d.st = 'gone'; SFX.shatter(); shatter(d.x, d.y - 24); P.score += 80; }
             else { d.frz = 300; SFX.freeze(); burst(d.x, d.y - 24, '#bff1ff', 12); pop(d.x, d.y - 64, '¡CONGELADO!', '#bff1ff'); }
@@ -361,11 +361,11 @@
       d.t++;
       if (d.st === 'gone') return;
       if (d.frz > 0) { d.frz--; return; }
-      if (d.st === 'happy') return;
+      if (d.st === 'happy') { if (--d.stun <= 0) d.st = 'walk'; return; }
       if (d.st === 'flee') { d.x += d.vx; d.y += d.vy; d.vy += 0.4; if (d.y > VH + 60) d.st = 'gone'; return; }
       d.x += d.vx; if (d.x < d.min || d.x > d.max) d.vx *= -1;
-      if (Math.abs(d.x - P.x) < 34 && P.y > d.y - 46 && P.y - P.h < d.y) {
-        if (P.vy > 1 && P.y < d.y - 22) { d.st = 'flee'; d.vx = P.face * 3; d.vy = -5; P.vy = -7; SFX.stomp(); P.score += 30; pop(d.x, d.y - 60, '¡FUERA!', '#ffffff'); }
+      if (Math.abs(d.x - P.x) < 30 && P.y > d.y - 70 && P.y - P.h < d.y) {
+        if (P.vy > 1 && P.y < d.y - 44) { d.st = 'flee'; d.vx = P.face * 3; d.vy = -5; P.vy = -7; SFX.stomp(); P.score += 30; pop(d.x, d.y - 80, '¡A CORRER!', '#ffffff'); }
         else hurt(d.x);
       }
     });
@@ -468,10 +468,10 @@
     ents.dogs.forEach(d => {
       if (d.st === 'gone') return;
       const im = d.st === 'happy' ? 'dogHappy' : ((d.t >> 3) % 2 ? 'dog1' : 'dog0');
-      const flip = d.st === 'happy' ? d.x > P.x : d.vx < 0;
-      if (d.frz > 0) frozen(im, d.x, d.y, flip, d.frz, 64, 48);
+      const flip = d.vx < 0;
+      if (d.frz > 0) frozen(im, d.x, d.y, flip, d.frz, 56, 74);
       else drawAnchored(im, d.x, d.y, flip);
-      if (d.st === 'happy') draw('pack', d.x + (flip ? -44 : 14), d.y - 24);
+      if (d.st === 'happy') for (let i = 0; i < 3; i++) { const a = frame / 8 + i * 2.1; ctxText(ctx, '+', Math.round(d.x - 4 + Math.cos(a) * 14), Math.round(d.y - 80 + Math.sin(a) * 4), '#ffd300', 2); }
     });
     ents.motos.forEach(m => {
       const im = (m.t >> 2) % 2 ? 'moto1' : 'moto0';
@@ -533,20 +533,25 @@
     for (let i = 0; i < 26; i++) { ctx.fillStyle = Math.floor(i / 4) % 2 ? '#ffffff' : '#ffa700'; ctx.fillRect(x + i, gy - 30, 1, 18); }
   }
 
+  // Todo sale del mismo ciclo de caminar: así la cara de Norman nunca cambia
   function normanFrame() {
-    if (P.act > 0) return P.actK === 'fire' ? 'ice_fire' : 'norman_point';
     if (!P.onG) return 'norman_jump';
-    if (Math.abs(P.vx) > 0.3) return ['norman_walk1', 'norman_walk2', 'norman_walk3', 'norman_walk2'][Math.floor(P.anim) % 4];
-    return P.gun ? 'ice_fire' : 'norman_walk2';
+    if (P.act > 0) return 'norman_w3';                     // brazo adelante: lanza o dispara
+    if (Math.abs(P.vx) > 0.3) return 'norman_w' + (Math.floor(P.anim) % 8);
+    return P.gun ? 'norman_w3' : 'norman_w2';
   }
   function drawNorman() {
     if (P.inv > 0 && (P.inv >> 2) % 2) return;
     const im = normanFrame(); const flip = P.face < 0; const c = IMG[im];
-    const bob = (P.onG && Math.abs(P.vx) > 0.3 && Math.floor(P.anim) % 2) ? -1 : 0;
     // bolsa mágica a la espalda
-    draw('bag', P.x - (flip ? -6 : 34), P.y - 52 + bob, flip);
-    draw(im, P.x - c.width / 2 + (im === 'ice_fire' ? (flip ? -14 : 14) : 0), P.y - c.height + 2 + bob, flip);
-    if (P.gun && im !== 'ice_fire') draw('ice_gun', P.x + (flip ? -30 : 6), P.y - 36 + bob, flip);
+    draw('bag', P.x - (flip ? -6 : 34), P.y - 50, flip);
+    draw(im, P.x - c.width / 2, P.y - c.height + 2, flip);
+    if (P.gun) {
+      const aim = im === 'norman_w3';
+      const gx = aim ? (flip ? P.x - c.width / 2 - 26 : P.x + c.width / 2 - 16) : (flip ? P.x - 34 : P.x - 2);
+      draw('ice_gun', gx, P.y - (aim ? 40 : 32), flip);
+      if (P.act > 10 && P.actK === 'fire') draw('ice_burst', flip ? gx - 40 : gx + 34, P.y - 46, flip);
+    }
   }
 
   function drawHUD() {
@@ -562,7 +567,7 @@
 
   /* ================= INTRO (CINEMÁTICA) ================= */
   function makeScene() {
-    const N = { x: 0, y: 0, vy: 0, img: 'norman_idle_xmas', flip: false, show: false, alpha: 1, chute: false };
+    const N = { x: 0, y: 0, vy: 0, img: 'norman_n2', flip: false, show: false, alpha: 1, chute: false };
     const SL = { x: -260, y: 46 };
     const sc = { N, SL, step: 0, t: 0, doorOpen: false, truckShake: false, done: false, waiting: false };
     const steps = [
@@ -571,13 +576,13 @@
       { say: ['Papá Noel', '¡Jo, jo, jo! Hasta aquí te llevo, Norman. ¡Feliz Navidad!'] },
       { say: ['Norman', '¡Gracias, Papá Noel! Ningún vecino se queda sin su pollo esta noche.'] },
       { run: s => {
-        if (s.t === 1) { N.show = true; N.x = SL.x + 76; N.y = SL.y + 60; N.vy = -5; N.img = 'norman_jump_xmas'; SFX.jump(); }
+        if (s.t === 1) { N.show = true; N.x = SL.x + 30; N.y = SL.y + 66; N.vy = -6; N.img = 'norman_n3'; SFX.jump(); }
         SL.x += 3.6; N.vy = N.chute ? Math.min(N.vy + 0.05, 1.3) : N.vy + 0.32; N.y += N.vy; N.x += N.chute ? Math.sin(s.t / 18) * 0.6 : 1.2;
-        if (!N.chute && s.t > 34) { N.chute = true; N.vy = -1; SFX.chest(); N.img = 'norman_idle_xmas'; }
+        if (!N.chute && s.t > 34) { N.chute = true; N.vy = -1; SFX.chest(); N.img = 'norman_n2'; }
         if (N.y >= GY) { N.y = GY; N.chute = false; burst(N.x, GY - 4, '#ffffff', 10); return true; }
       } },
-      { run: s => { N.img = ['norman_walk1_xmas', 'norman_walk2_xmas', 'norman_walk3_xmas', 'norman_walk2_xmas'][(s.t >> 3) % 4]; N.flip = N.x > 232; N.x += N.x < 232 ? 1.6 : -1.6; if (Math.abs(N.x - 232) < 2) return true; } },
-      { run: s => { if (s.t === 1) { sc.doorOpen = true; SFX.stomp(); } N.img = 'norman_back_xmas'; if (s.t > 20) N.alpha = Math.max(0, 1 - (s.t - 20) / 18); if (s.t > 42) { N.show = false; sc.doorOpen = false; return true; } } },
+      { run: s => { N.img = 'norman_n' + ((s.t >> 2) % 8); N.flip = N.x > 232; N.x += N.x < 232 ? 1.6 : -1.6; if (Math.abs(N.x - 232) < 1.7) return true; } },
+      { run: s => { if (s.t === 1) { sc.doorOpen = true; SFX.stomp(); } N.img = 'norman_n2'; N.flip = true; if (s.t > 20) N.alpha = Math.max(0, 1 - (s.t - 20) / 18); if (s.t > 42) { N.show = false; sc.doorOpen = false; return true; } } },
       { run: s => { sc.truckShake = true; if (s.t % 5 === 0) burst(ents.truck.x + 20 + Math.random() * 240, GY - 40 - Math.random() * 90, ['#ffd300', '#ffffff', '#ffa700'][s.t % 3], 3); if (s.t > 70) { sc.truckShake = false; return true; } } },
       { run: s => { if (s.t === 1) { sc.doorOpen = true; N.show = true; N.alpha = 1; N.img = 'norman_idle'; N.x = 236; N.flip = false; burst(236, GY - 40, '#ffd300', 26); SFX.deliver(); } if (s.t > 30) { sc.doorOpen = false; return true; } } },
       { say: ['Norman', 'Uniforme puesto y bolsa mágica de Noraves lista. Esta bolsa nunca se vacía.'] },
@@ -594,10 +599,12 @@
     };
     sc.drawActors = () => {
       // trineo
-      const sl = (frame >> 3) % 2 ? 'sleigh1' : 'sleigh0';
+      const seated = sc.step < 4;
+      const sl = (seated ? 'sleighN' : 'sleigh') + ((frame >> 3) % 2 ? '1' : '0');
       if (SL.x > -260 && SL.x < VW + 40) {
-        draw(sl, SL.x, SL.y + Math.sin(frame / 12) * 4);
-        if (sc.step < 4) { const c = IMG.norman_idle_xmas; ctx.save(); ctx.beginPath(); ctx.rect(SL.x, 0, 200, SL.y + 44 + Math.sin(frame / 12) * 4); ctx.clip(); draw('norman_idle_xmas', SL.x + 46 - c.width / 2 + 26, SL.y + 50 - c.height + 10 + Math.sin(frame / 12) * 4); ctx.restore(); }
+        const bob = Math.round(Math.sin(frame / 12) * 4);
+        if (seated) { const c = IMG.norman_n2; draw('norman_n2', SL.x + 28 - c.width / 2, SL.y + bob + 70 - c.height); }
+        draw(sl, SL.x, SL.y + bob);
         for (let i = 0; i < 3; i++) { ctx.fillStyle = ['#ffd300', '#ffffff', '#ffa700'][(frame + i) % 3]; ctx.fillRect(SL.x - 10 - i * 14 - (frame % 14), SL.y + 70 + i * 3, 3, 3); }
       }
       if (N.show) {
@@ -643,8 +650,8 @@
   }
   function gameOver() {
     mode = 'over'; hideDialog();
-    $('endTitle').textContent = 'Los perros te ganaron esta vez';
-    $('endText').textContent = `Llevabas ${P.del} pedidos entregados. Consejo: lanza pollo a los perros y se quedan comiendo tranquilos.`;
+    $('endTitle').textContent = 'Los rateros te ganaron esta vez';
+    $('endText').textContent = `Llevabas ${P.del} pedidos entregados. Consejo: un pollo bien lanzado deja mareado a un ratero, y la pistola los congela.`;
     $('end').hidden = false;
   }
   $('play').addEventListener('click', () => { beep(1, 1, 0.01); startIntro(); });
@@ -656,7 +663,7 @@
     ctx.drawImage(IMG.sky, 0, 0); ctx.drawImage(IMG.far, 0, 0); ctx.drawImage(IMG.mid, -(frame * 0.3 % 1280), 0); ctx.drawImage(IMG.mid, 1280 - (frame * 0.3 % 1280), 0);
     ctx.fillStyle = '#2a2850'; ctx.fillRect(0, GY + 20, VW, VH);
     for (let c = 0; c < 21; c++) { ctx.drawImage(IMG.t_adoquin, c * T, GY); ctx.drawImage(IMG.t_tierra, c * T, GY + T); ctx.drawImage(IMG.t_tierra, c * T, GY + 2 * T); }
-    const c = IMG.norman_idle; ctx.drawImage(c, 300 - c.width / 2 + 160, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
+    const c = IMG.norman_w2; ctx.drawImage(c, 300 - c.width / 2 + 160, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
     const sx = (frame * 2.2) % (VW + 400) - 300; draw((frame >> 3) % 2 ? 'sleigh1' : 'sleigh0', sx, 40 + Math.sin(frame / 14) * 6);
   }
   let last = 0, acc = 0;
