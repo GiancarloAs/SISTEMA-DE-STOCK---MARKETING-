@@ -26,6 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
+  for (let i = 0; i < 6; i++) FILES['arma_ratAtk' + i] = 'img/ratero_ataque' + i + '.png';
   for (let i = 0; i < 4; i++) { FILES['arma_trineo' + i] = 'img/trineo' + i + '.png'; FILES['arma_trineoSolo' + i] = 'img/trineo_solo' + i + '.png'; }
   ['gw0', 'gw1', 'gw2', 'gw3', 'gw4', 'gw5', 'gw6', 'gw7', 'gj1', 'gj2', 'gj3', 'gland', 'gshoot'].forEach(k => { FILES['arma_' + k] = 'img/norman-arma/g_' + k + '.png'; });
   function loadPNGs() {
@@ -340,7 +341,7 @@
           }
         });
         ents.dogs.forEach(d => {
-          if (d.st === 'walk' && !d.frz && Math.abs(s.x - d.x) < 26 && s.y > d.y - 74 && s.y < d.y) {
+          if ((d.st === 'walk' || d.st === 'attack') && !d.frz && Math.abs(s.x - d.x) < 26 && s.y > d.y - 74 && s.y < d.y) {
             d.st = 'happy'; d.t = 0; d.stun = 150; s.life = 0; P.score += 50; pop(d.x, d.y - 80, '¡PLAF!', '#ffffff'); SFX.stomp();
           }
         });
@@ -350,7 +351,7 @@
           if (d.st !== 'gone' && d.st !== 'flee' && hit(d, 28, 74)) {
             s.life = 0;
             if (d.frz > 0) { d.st = 'gone'; SFX.shatter(); iceBlast(d.x, d.y - 40, 1.6); P.score += 80; }
-            else { d.frz = 300; SFX.freeze(); iceBlast(d.x, d.y - 40, 1); pop(d.x, d.y - 100, '¡CONGELADO!', '#bff1ff'); }
+            else { d.frz = 300; d.st = 'walk'; SFX.freeze(); iceBlast(d.x, d.y - 40, 1); pop(d.x, d.y - 100, '¡CONGELADO!', '#bff1ff'); }
           }
         });
         ents.motos.forEach(m => {
@@ -369,10 +370,21 @@
       if (d.frz > 0) { d.frz--; return; }
       if (d.st === 'happy') { if (--d.stun <= 0) d.st = 'walk'; return; }
       if (d.st === 'flee') { d.x += d.vx; d.y += d.vy; d.vy += 0.4; if (d.y > VH + 60) d.st = 'gone'; return; }
-      d.x += d.vx; if (d.x < d.min || d.x > d.max) d.vx *= -1;
+      // ataque con el costal: aviso (cuadros 0-1), golpe (3-4), recuperación
+      if (d.cd > 0) d.cd--;
+      const sameLevel = Math.abs(P.y - d.y) < 40;
+      if (d.st === 'walk' && !d.cd && sameLevel && Math.abs(d.x - P.x) < 120 && P.inv <= 0) { d.st = 'attack'; d.at = 0; d.hit = false; d.vx = (P.x > d.x ? 1 : -1) * Math.abs(d.vx); }
+      if (d.st === 'attack') {
+        d.at++;
+        const f = Math.floor(d.at / 8);
+        if ((f === 3 || f === 4) && !d.hit && sameLevel && (P.x - d.x) * Math.sign(d.vx) > -10 && Math.abs(P.x - d.x) < 78) { d.hit = true; hurt(d.x); }
+        if (f === 3 && d.at % 8 === 0) beep(260, 120, 0.12, 'sawtooth', 0.05);
+        if (d.at >= 48) { d.st = 'walk'; d.cd = 100; }
+      } else d.x += d.vx;
+      if (d.x < d.min || d.x > d.max) { d.vx *= -1; d.x = Math.max(d.min, Math.min(d.max, d.x)); }
       if (Math.abs(d.x - P.x) < 30 && P.y > d.y - 70 && P.y - P.h < d.y) {
         if (P.vy > 1 && P.y < d.y - 44) { d.st = 'flee'; d.vx = P.face * 3; d.vy = -5; P.vy = -7; SFX.stomp(); P.score += 30; pop(d.x, d.y - 80, '¡A CORRER!', '#ffffff'); }
-        else hurt(d.x);
+        else if (d.st !== 'attack') hurt(d.x);
       }
     });
     // mototaxi
@@ -432,7 +444,7 @@
     const dir = o => (o.x > P.x ? 'right' : 'left');
     const fz = ents.dogs.find(d => d.frz > 0 && near(d, 170));
     if (fz) return [['jump', 'Súbete al hielo'], ['ice', 'Rómpelo']];
-    const en = ents.dogs.find(d => d.st === 'walk' && !d.frz && near(d, 230));
+    const en = ents.dogs.find(d => (d.st === 'walk' || d.st === 'attack') && !d.frz && near(d, 230));
     if (en) return P.gun ? [['ice', 'Congela al ratero'], ['jump', 'O sáltale encima']] : [['throw', 'Lánzale pollo'], ['jump', 'O sáltale encima']];
     const mo = ents.motos.find(m => !m.frz && Math.abs(m.x - P.x) < 320);
     if (mo) return P.gun ? [['ice', 'Frena la mototaxi'], ['jump', 'O sáltala']] : [['jump', 'Salta la mototaxi']];
@@ -548,7 +560,7 @@
     // perros
     ents.dogs.forEach(d => {
       if (d.st === 'gone') return;
-      const im = d.st === 'happy' ? 'dogHappy' : 'dog' + [0, 1, 2, 1][(d.t >> 3) % 4];
+      const im = d.st === 'happy' ? 'dogHappy' : d.st === 'attack' ? 'arma_ratAtk' + Math.min(5, Math.floor(d.at / 8)) : 'dog' + [0, 1, 2, 1][(d.t >> 3) % 4];
       const flip = d.vx < 0;
       if (d.frz > 0) drawAnchored('dogFrozen', d.x + (d.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), d.y + 2, flip);
       else drawAnchored(im, d.x, d.y + 2, flip);
