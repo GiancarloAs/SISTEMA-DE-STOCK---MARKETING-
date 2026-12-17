@@ -235,37 +235,59 @@
     return p.finish();
   }
 
-  /* ---------- CAMIÓN NORAVES ---------- */
+  /* ---------- CAMIÓN NORAVES (furgón refrigerado blanco, cabina tipo Isuzu) ---------- */
   function truck(o) {
     o = Object.assign({ crashed: true, doorOpen: false }, o);
-    const p = new PB(140, 66);
-    // caja de carga
-    p.rectK(2, 6, 88, 46, 'W');
-    p.rect(2, 42, 88, 10, 'B');
-    p.rect(2, 40, 88, 2, 'C');
-    p.logo(12, 6, 11, 'B');
-    
+    const p = new PB(152, 72);
+    // chasis
+    p.rectK(4, 54, 136, 5, 'X');
+    // furgón
+    p.rectK(2, 10, 98, 44, 'W');
+    p.rect(2, 10, 98, 2, 'G'); p.rect(2, 52, 98, 2, 'G'); p.rect(2, 10, 2, 44, 'G'); p.rect(98, 10, 2, 44, 'G');
+    for (let x = 8; x < 98; x += 8) p.set(x, 53, 'g');
+    p.rect(4, 12, 94, 1, '2');
+    p.set(5, 13, 'A'); p.set(96, 13, 'A');
+    // equipo de frío sobre la caja
+    p.rectK(76, 2, 22, 8, 'W'); p.rect(78, 4, 16, 1, 'X'); p.rect(78, 6, 16, 1, 'X'); p.rect(76, 9, 22, 1, '2');
+    // marca
+    p.logo(12, 12, 19, 'B');
+    p.text('AQUI SABEMOS DE POLLO', 12, 35, 'A', 1);
+    p.row(42, 52, 'aAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa'); p.row(41, 86, 'AA');
     // puerta trasera
-    if (o.doorOpen) { p.rect(2, 6, 16, 46, 'b'); p.rect(3, 40, 14, 12, 'X'); p.rect(2, 6, 1, 46, 'K'); p.rect(18, 6, 1, 46, 'K');
-      p.rect(5, 30, 8, 9, 'B'); p.rect(5, 33, 8, 1, 'C'); }
-    else { p.rect(18, 6, 1, 46, 'w'); p.rect(14, 34, 2, 5, 'G'); }
-    if (o.doorOpen) p.text('SABEMOS DE POLLO', 24, 28, 'A', 1); else p.text('AQUI SABEMOS DE POLLO', 5, 28, 'A', 1);
+    if (o.doorOpen) {
+      p.rect(2, 10, 16, 44, 'b'); p.rect(2, 10, 1, 44, 'K'); p.rect(18, 10, 1, 44, 'K');
+      p.rect(4, 40, 12, 12, 'B'); p.rect(4, 44, 12, 1, 'C'); p.rect(6, 30, 10, 10, 'B'); p.rect(6, 34, 10, 1, 'C');
+      p.rect(5, 12, 1, 40, 'x');
+    } else { p.rect(10, 12, 1, 40, 'w'); p.rect(7, 30, 2, 6, 'G'); }
     // cabina
-    p.rectK(93, 18, 30, 34, 'W');
-    p.rect(93, 42, 30, 10, 'B'); p.rect(93, 40, 30, 2, 'C');
-    p.rect(98, 22, 20, 13, 'Q'); p.rect(99, 23, 6, 2, 'W');
-    p.rect(123, 30, 10, 22, 'W'); p.rect(123, 30, 10, 1, 'K'); p.rect(133, 30, 1, 22, 'K');
-    p.rect(123, 42, 10, 10, 'B');
-    p.rectK(127, 46, 10, 5, 'G');
-    p.set(131, 34, 'Z'); p.set(132, 34, 'Z');
+    p.ell(121, 24, 21, 8, 'W', (x, y) => y < 24 && x >= 102 && x <= 141);
+    p.rectK(102, 22, 40, 34, 'W');
+    p.ell(121, 23, 20, 7, 'W', (x, y) => y < 23 && x >= 102 && x <= 141);
+    p.rect(102, 22, 1, 34, '2');
+    // ventana lateral oscura con reflejo
+    p.rectK(106, 25, 22, 15, 'x');
+    p.line(108, 38, 116, 26, 'g'); p.line(110, 38, 118, 26, 'g');
+    // parabrisas visto de canto
+    p.rect(138, 24, 4, 17, 'x');
+    // puerta, manija, escalón
+    p.rect(104, 24, 1, 30, '2'); p.rect(129, 24, 1, 30, '2'); p.rect(124, 43, 4, 2, 'g');
+    p.rectK(114, 56, 10, 2, 'G');
+    // frente: luz, parachoques, espejo
+    p.rectK(139, 44, 3, 4, 'Q'); p.rect(139, 49, 3, 2, 'A');
+    p.rectK(136, 52, 10, 5, 'W'); p.rect(136, 55, 10, 1, 'G');
+    p.line(141, 30, 146, 26, 'X'); p.rectK(146, 22, 3, 9, 'X');
     if (o.crashed) {
-      p.line(100, 23, 107, 31, 'W'); p.line(107, 31, 104, 34, 'W'); p.line(107, 31, 114, 28, 'W'); p.line(110, 24, 107, 31, 'W');
-      p.rect(129, 30, 6, 12, null); p.line(128, 30, 133, 41, 'K'); p.line(127, 31, 128, 42, 'g');
-      p.rect(133, 44, 5, 3, 'g'); p.set(134, 34, null);
-      p.row(46, 126, 'K'); p.row(47, 126, 'gK');
+      p.line(139, 26, 140, 32, 'W'); p.line(140, 32, 138, 36, 'W'); p.line(140, 32, 141, 38, 'W');
+      p.rect(143, 52, 4, 5, null); p.line(142, 52, 146, 57, 'K'); p.line(141, 53, 145, 58, 'g');
+      p.set(139, 44, 'X'); p.set(140, 45, 'X');
+      p.line(147, 22, 149, 30, null); p.rect(146, 29, 3, 4, 'X');
     }
-    // ruedas
-    [22, 74, 108].forEach(x => { p.ellK(x, 54, 7, 7, 'X'); p.ell(x, 54, 3, 3, 'G'); p.set(x - 1, 53, 'w'); });
+    // ruedas (traseras dobles)
+    [[78, 'X'], [124, 'X']].forEach(([x]) => {
+      p.ellK(x, 60, 8, 8, 'X'); p.ell(x, 60, 4.2, 4.2, 'G'); p.ell(x, 60, 1.6, 1.6, 'g');
+      p.set(x - 2, 58, 'W');
+    });
+    p.rect(66, 52, 24, 2, 'X');
     return p.finish();
   }
 

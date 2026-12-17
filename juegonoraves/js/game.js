@@ -202,7 +202,7 @@
         .map(d => Object.assign(d, { y: GY, vx: -1.1, st: 'walk', t: 0, frz: 0 })),
       motos: [],
       motoTriggered: false,
-      eggs: [[13, 7], [14, 6.5], [15, 7], [26, 4], [27, 4], [33, 3.5], [41, 5], [42, 5.5], [46.5, 3.4], [55, 5], [58, 4], [66, 6], [71, 4.2], [72, 4.2]]
+      eggs: [[17.5, 7], [18.5, 6.5], [19.5, 7], [26, 4], [27, 4], [33, 3.5], [41, 5], [42, 5.5], [46.5, 3.4], [55, 5], [58, 4], [66, 6], [71, 4.2], [72, 4.2]]
         .map(([c, r]) => ({ x: c * T, y: r * T, got: false })),
       chest: { x: 26 * T + 16, y: 6 * T, open: false },
       gunDrop: null,
@@ -430,8 +430,9 @@
     for (let x = p0; x < camX + VW + 256; x += 256) lamp(x + 128, x + 384);
     // camión, tienda
     const tr = ents.truck;
-    draw(scene && scene.doorOpen ? 'truckOpen' : 'truck', tr.x + (scene && scene.truckShake ? ((frame >> 1) % 2 ? 2 : -2) : 0), tr.y - IMG.truck.height + 4);
-    poste(tr.x + 292, tr.y);
+    draw(scene && scene.doorOpen ? 'truckOpen' : 'truck', tr.x + (scene && scene.truckShake ? ((frame >> 1) % 2 ? 2 : -2) : 0), tr.y - IMG.truck.height + 6);
+    if (mode === 'play' && frame % 9 === 0) smoke(tr.x + 286, GY - 30);
+    poste(tr.x + 306, tr.y);
     draw('store', ents.store.x, GY - IMG.store.height + 2);
     // fichas
     const c0 = Math.max(0, Math.floor(camX / T)), c1 = Math.min(COLS - 1, c0 + 21);
@@ -585,7 +586,7 @@
         if (!sc.waiting) { sc.waiting = true; dialog(st.say[0], st.say[1], true); }
         if (take('ok') || take('jump') || take('throw') || tapped) { tapped = false; sc.waiting = false; hideDialog(); sc.step++; sc.t = 0; }
       } else if (st.run(sc)) { sc.step++; sc.t = 0; }
-      if (frame % 6 === 0) smoke(ents.truck.x + 262, GY - 60);
+      if (frame % 6 === 0) smoke(ents.truck.x + 286, GY - 30);
     };
     sc.drawActors = () => {
       // trineo
