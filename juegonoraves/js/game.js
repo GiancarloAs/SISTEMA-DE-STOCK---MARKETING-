@@ -24,7 +24,7 @@
     'deco-rejilla-borde': 'img/deco-rejilla-borde.png', 'deco-cruce': 'img/deco-cruce.png', 'deco-mancha': 'img/deco-mancha.png',
     auto_blanco: 'img/auto_blanco.png', auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png',
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
-    vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
+    pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
   ['gw0', 'gw1', 'gw2', 'gw3', 'gw4', 'gw5', 'gw6', 'gw7', 'gj1', 'gj2', 'gj3', 'gland', 'gshoot'].forEach(k => { FILES['arma_' + k] = 'img/norman-arma/g_' + k + '.png'; });
   function loadPNGs() {
@@ -161,30 +161,31 @@
     const ground = (a, b) => { for (let c = a; c <= b; c++) for (let r = GROUND; r < ROWS; r++) grid[r][c] = 1; };
     const plat = (c, r, n, kind) => { for (let i = 0; i < n; i++) grid[r][c + i] = kind || 2; };
     const crate = (c, r) => { grid[r][c] = 3; };
-    ground(0, 39); ground(43, 64); ground(67, COLS - 1);
-    plat(25, 11, 4, 4);          // toldo con el cofre
-    plat(32, 10, 3, 5);
-    plat(45, 10, 4, 2);          // balcón con vecina
+    // Progresión: recoger → entregar → primer ratero → cofre → zanja + ratero → mototaxi → balcón → tienda
+    ground(0, 42); ground(46, 64); ground(67, COLS - 1);
+    plat(24, 10, 3, 5);          // puesto con huevos sobre la primera entrega
+    plat(35, 11, 4, 4);          // puesto con el cofre
+    plat(48, 10, 3, 5);
     plat(57, 11, 3, 4);
-    plat(70, 11, 3, 5);
-    crate(52, 13); crate(53, 13); crate(53, 12); crate(36, 13);
+    plat(70, 10, 4, 2);          // balcón con el último vecino
+    crate(59, 13); crate(60, 13); crate(60, 12);
     ents = {
       customers: [
-        { x: 22 * T + 16, y: GY, k: 0 }, { x: 46 * T + 32, y: 10 * T, k: 1 },
-        { x: 61 * T, y: GY, k: 2 }, { x: 74 * T, y: GY, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
-      dogs: [{ x: 31 * T, min: 29 * T, max: 38 * T - 20 }, { x: 58 * T, min: 54 * T + 10, max: 64 * T }, { x: 78 * T, min: 76 * T, max: 81 * T }]
-        .map(d => Object.assign(d, { y: GY, vx: -1.1, st: 'walk', t: 0, frz: 0 })),
+        { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
+        { x: 62 * T, y: GY, k: 2 }, { x: 71 * T + 32, y: 10 * T, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
+      dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 }]
+        .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: 'walk', t: 0, frz: 0 })),
       motos: [],
       motoTriggered: false,
-      eggs: [[17.5, 7], [18.5, 6.5], [19.5, 7], [26, 4], [27, 4], [33, 3.5], [41, 5], [42, 5.5], [46.5, 3.4], [55, 5], [58, 4], [66, 6], [71, 4.2], [72, 4.2]]
+      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4]]
         .map(([c, r]) => ({ x: c * T, y: (r + 5) * T, got: false })),
-      chest: { x: 26 * T + 16, y: 11 * T, open: false },
-      loose: [[330, GY], [560, GY], [35 * T, GY], [50 * T, 10 * T], [62 * T, GY], [72 * T, 11 * T]].map(([x, y]) => ({ x, y, got: false })),
+      chest: { x: 36 * T + 32, y: 11 * T, open: false },
+      loose: [[330, GY], [560, GY], [39 * T, GY], [49 * T, 10 * T], [63 * T + 16, GY], [74 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
       store: { x: 2506 - 72, w: 150 },
       truck: { x: -40, y: GY },
-      cars: [['auto_blanco', 560], ['auto_gris', 840], ['moto', 1130], ['auto_rojo', 1420], ['auto_viejo', 1760], ['auto_negro', 2090]],
-      gaps: [[40, 42], [65, 66]]
+      cars: [['auto_blanco', 560], ['auto_gris', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_negro', 2090]],
+      gaps: [[43, 45], [65, 66]]
     };
   }
   const tileAt = (px, py) => {
@@ -231,7 +232,7 @@
   }
   function allFrozen() {
     const out = [];
-    ents.dogs.forEach(d => { if (d.frz > 0) out.push({ x: d.x, top: d.y - 82, hw: 30 }); });
+    ents.dogs.forEach(d => { if (d.frz > 0 && d.st !== 'gone') out.push({ x: d.x, top: d.y - 82, hw: 30 }); });
     ents.motos.forEach(m => { if (m.frz > 0) out.push({ x: m.x, top: m.y - 70, hw: 48 }); });
     return out;
   }
@@ -346,7 +347,7 @@
       }
     });
     // mototaxi
-    if (!ents.motoTriggered && P.x > 47 * T) {
+    if (!ents.motoTriggered && P.x > 56 * T) {
       ents.motoTriggered = true; ents.motos.push({ x: camX + VW + 80, y: GY, vx: -4.2, frz: 0, t: 0 });
       say(null, '¡Cuidado, mototaxi! Sáltala o congélala.', 2000);
     }
@@ -497,7 +498,7 @@
     draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
     if (!ch.open) { const by = Math.sin(frame / 10) * 2; ctx.globalAlpha = 0.5 + Math.sin(frame / 8) * 0.3; draw('ice_gun', ch.x - 22, ch.y - 74 + by); ctx.globalAlpha = 1; }
     // pollos sueltos para recoger
-    ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 22, l.y - 32 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
+    ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 18, l.y - 34 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
     // huevos
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
     // vecinos
@@ -507,7 +508,7 @@
       const y = c.y - im.height + 2 + jump;
       if (c.x > P.x) { ctx.save(); ctx.translate(Math.round(c.x), 0); ctx.scale(-1, 1); ctx.drawImage(im, -Math.round(im.width / 2), y); ctx.restore(); }
       else ctx.drawImage(im, Math.round(c.x - im.width / 2), y);
-      if (!c.done) draw('bubble', c.x - 18, c.y - im.height - 40 + Math.sin(frame / 14) * 3);
+      if (!c.done) draw('bubble', c.x - 24, c.y - im.height - 50 + Math.sin(frame / 14) * 3);
       else if (c.t < 90) for (let i = 0; i < 3; i++) { const a2 = c.t / 10 + i * 2.1; ctxText(ctx, '+', Math.round(c.x - 4 + Math.cos(a2) * 18), Math.round(c.y - im.height - 14 - (c.t % 30)), '#ff7b8c', 3); }
     });
     // clienta feliz comiendo junto a la tienda
@@ -532,7 +533,7 @@
     const g = ents.gunDrop; if (g && (g.t > 90 || (frame >> 2) % 2)) draw('ice_gun', g.x - 22, g.y - 22);
     // proyectiles
     shots.forEach(s => {
-      if (s.k === 'pack') draw('pack', s.x - 14, s.y - 12);
+      if (s.k === 'pack') draw('pack', s.x - 18, s.y - 18);
       else draw('ice_beam', s.vx > 0 ? s.x - 46 : s.x, s.y - 9, s.vx < 0);
     });
     // Norman
@@ -607,16 +608,52 @@
     if (im === 'arma_gshoot' && P.act > 12) draw('ice_burst', flip ? P.x - c.width / 2 - 40 : P.x + c.width / 2 - 6, P.y - 50, flip);
   }
 
-  function drawHUD() {
-    for (let i = 0; i < 3; i++) ctx.drawImage(i < P.hearts ? IMG.heart : IMG.heartE, 12 + i * 24, 12);
-    ctx.drawImage(IMG.drum, 84, 6);
-    ctxText(ctx, P.del + '/3', 120, 14, '#ffffff', 3, '#120f3d');
-    ctx.drawImage(IMG.egg0, 180, 8);
-    ctxText(ctx, 'x' + P.eggs, 204, 14, '#ffd34d', 3, '#120f3d');
-    if (P.gun) { ctx.fillStyle = 'rgba(18,15,61,0.6)'; ctx.fillRect(254, 6, 56, 30); ctx.drawImage(IMG.ice_gun, 260, 9); }
-    const sc = String(P.score).padStart(5, '0');
-    ctxText(ctx, sc, VW - 12 - sc.length * 12 + 3, 14, '#ffffff', 3, '#120f3d');
+  /* ---------- HUD estilo arcade: Norman a la izquierda, etapa al centro, rateros a la derecha ---------- */
+  function hudPanel(x, y, w, h) {
+    ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+    ctx.fillStyle = 'rgba(13,17,181,0.88)'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#ffd300'; ctx.fillRect(x, y, w, 2);
   }
+  function hudText(t, x, y, size, color, align) {
+    ctx.font = `700 ${size}px "Pixelify Sans", sans-serif`; ctx.textAlign = align || 'left'; ctx.textBaseline = 'top';
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size / 4); ctx.strokeStyle = '#120f3d'; ctx.strokeText(t, x, y);
+    ctx.fillStyle = color; ctx.fillText(t, x, y); ctx.textAlign = 'left';
+  }
+  function hudBar(x, y, w, h, frac, good) {
+    ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+    ctx.fillStyle = '#d23a2c'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = good; ctx.fillRect(x, y, Math.round(w * frac), h);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x, y, Math.round(w * frac), 3);
+  }
+  function hudPortrait(img, x, y, s, sx, sy, sw, sh) {
+    ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 2, y - 2, s + 4, s + 4);
+    ctx.fillStyle = '#ffd300'; ctx.fillRect(x, y, s, s);
+    if (img) ctx.drawImage(img, sx, sy, sw, sh, x, y, s, s);
+  }
+  function drawHUD() {
+    // Norman
+    hudPanel(14, 12, 352, 62);
+    const pr = IMG.norman_portrait; hudPortrait(pr, 22, 18, 50, 0, 0, pr.width, pr.width);
+    hudText('NORMAN', 84, 16, 18, '#ffffff');
+    hudText(String(P.score).padStart(6, '0'), 356, 16, 18, '#ffd300', 'right');
+    hudBar(84, 46, 150, 14, P.hearts / 3, '#ffd300');
+    ctx.drawImage(IMG.drum, 246, 38, 30, 22);
+    hudText(P.del + '/3', 280, 41, 18, '#ffffff');
+    ctx.drawImage(IMG.egg0, 322, 40, 15, 18);
+    hudText('' + P.eggs, 340, 41, 16, '#ffd34d');
+    if (P.gun) ctx.drawImage(IMG.ice_gun, 44, 54, 34, 18);
+    // Etapa
+    hudText('STAGE 1-1', VW / 2, 12, 26, '#ffffff', 'center');
+    hudText('TRUJILLO · AV. LARCO', VW / 2, 44, 15, '#ffd300', 'center');
+    // Rateros
+    const total = ents.dogs.length, left = ents.dogs.filter(d => d.st !== 'gone' && d.st !== 'flee').length;
+    hudPanel(VW - 366, 12, 352, 62);
+    const th = IMG.thief_walk0; hudPortrait(th, VW - 72, 18, 50, Math.round(th.width * 0.28), 0, Math.round(th.width * 0.6), Math.round(th.width * 0.6));
+    hudText('RATEROS', VW - 84, 16, 18, '#ffffff', 'right');
+    hudBar(VW - 290, 46, 206, 14, left / total, '#ff7b3a');
+    hudText(left ? left + ' en la avenida' : '¡Avenida libre!', VW - 356, 16, 15, '#ffd300');
+  }
+
 
   /* ================= INTRO (CINEMÁTICA) ================= */
   function makeScene() {
@@ -757,9 +794,19 @@
   }
   addEventListener('resize', fit);
 
-  loadPNGs().then(() => {
+  Promise.all([loadPNGs(), document.fonts ? document.fonts.load('700 18px "Pixelify Sans"').catch(() => {}) : null]).then(() => {
     buildProcedural(); buildBackground(); buildLevel(); fit();
-    $('icoPollo').src = IMG.pack.toDataURL();
+    // pollo beneficiado (ilustración convertida) para proyectil, pollos tirados, burbuja y barra superior
+    if (IMG.pollo) {
+      const pc = document.createElement('canvas'); pc.width = IMG.pollo.width; pc.height = IMG.pollo.height; pc.getContext('2d').drawImage(IMG.pollo, 0, 0);
+      both('pack', pc); IMG.drum = pc;
+      const b = document.createElement('canvas'); b.width = 48; b.height = 50; const bx = b.getContext('2d');
+      bx.fillStyle = '#120f3d'; bx.beginPath(); bx.ellipse(24, 21, 23, 20, 0, 0, 7); bx.fill(); bx.beginPath(); bx.moveTo(14, 36); bx.lineTo(10, 49); bx.lineTo(26, 38); bx.fill();
+      bx.fillStyle = '#ffffff'; bx.beginPath(); bx.ellipse(24, 21, 21, 18, 0, 0, 7); bx.fill(); bx.beginPath(); bx.moveTo(15, 35); bx.lineTo(12, 46); bx.lineTo(24, 37); bx.fill();
+      bx.imageSmoothingEnabled = false; bx.drawImage(IMG.pollo, 24 - 16, 21 - 16, 32, 32);
+      both('bubble', b);
+    }
+    $('icoPollo').src = 'img/pollo.png';
     $('hiCustomer').src = 'img/vecina1.png'; $('hiStore').src = IMG.store.toDataURL();
     $('hiChest').src = IMG.chest.toDataURL(); $('hiThief').src = IMG.thief_walk0.toDataURL();
     $('howKeys').innerHTML = chip('left', 'Izquierda') + chip('right', 'Derecha') + chip('jump', 'Saltar') + chip('throw', 'Lanzar pollo') + chip('ice', 'Congelar');
