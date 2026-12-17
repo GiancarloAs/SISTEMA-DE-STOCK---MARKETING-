@@ -306,9 +306,9 @@
     if (take('ice')) {
       if (P.gun && P.act <= 0) {
         P.act = 18; P.actK = 'fire'; SFX.ice();
-        shots.push({ k: 'ice', x: P.x + P.face * 56, y: P.y - 40, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
-        parts.push({ k: 'ring', x: P.x + P.face * 56, y: P.y - 40, t: 0, life: 14 });
-        for (let i = 0; i < 6; i++) parts.push({ k: 'flake', x: P.x + P.face * 56, y: P.y - 40, vx: P.face * (1 + Math.random() * 2), vy: (Math.random() - 0.5) * 3, t: 0, life: 20 + Math.random() * 10 });
+        shots.push({ k: 'ice', x: P.x + P.face * 58, y: P.y - 34, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
+        parts.push({ k: 'ring', x: P.x + P.face * 58, y: P.y - 34, t: 0, life: 14 });
+        for (let i = 0; i < 6; i++) parts.push({ k: 'flake', x: P.x + P.face * 58, y: P.y - 34, vx: P.face * (1 + Math.random() * 2), vy: (Math.random() - 0.5) * 3, t: 0, life: 20 + Math.random() * 10 });
       } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre del toldo.', 2200);
     }
 
@@ -648,17 +648,17 @@
   }
 
   // Todo sale del mismo ciclo de caminar: así la cara de Norman nunca cambia
-  // Todo sale de las hojas de Norman: sin arma y con arma, así la cara nunca cambia
+  // Mismo diseño de Norman con y sin arma (hojas sin nada rojo en el pico)
   function normanFrame() {
     if (P.gun) {
       if (P.act > 0 && P.actK === 'fire') return 'arma_gshoot';
       if (!P.onG) return P.vy < -4 ? 'arma_gj2' : 'arma_gj3';
       if (P.land > 0) return 'arma_gland';
       if (Math.abs(P.vx) > 0.3) return 'arma_gw' + (Math.floor(P.anim) % 8);
-      return P.act > 0 ? 'arma_gw3' : 'arma_gw2';
+      return 'arma_gw2';
     }
     if (!P.onG) return 'norman_jump';
-    if (P.act > 0) return 'norman_w3';                     // brazo adelante: lanza el pollo
+    if (P.act > 0) return 'norman_w3';
     if (Math.abs(P.vx) > 0.3) return 'norman_w' + (Math.floor(P.anim) % 8);
     return 'norman_w2';
   }
@@ -667,7 +667,6 @@
     const im = normanFrame(); const flip = P.face < 0; const c = IMG[im];
     draw('bag', P.x - (flip ? -6 : 34), P.y - 50, flip);
     draw(im, P.x - c.width / 2, P.y - c.height + 2, flip);
-
   }
 
   /* ---------- HUD estilo arcade: Norman a la izquierda, etapa al centro, rateros a la derecha ---------- */
