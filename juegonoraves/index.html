@@ -35,6 +35,10 @@
   #skip { position: absolute; top: 3%; right: 2%; font-size: clamp(11px, 2vmin, 16px); padding: .35em .8em; }
   #hint { position: absolute; top: 14%; left: 50%; transform: translateX(-50%); background: rgba(6,9,112,.85); padding: .5em 1em;
     font-size: clamp(11px, 2.1vmin, 17px); border: 2px solid var(--amarillo); white-space: nowrap; }
+  #prompt { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+    font-size: clamp(10px, 1.9vmin, 15px); white-space: nowrap; }
+  #prompt span { background: rgba(6,9,112,.88); border: 2px solid var(--tinta); padding: 2px 8px 2px 3px; display: flex; align-items: center; gap: 6px; }
+  #prompt kbd { font: 700 1em 'Pixelify Sans'; background: var(--amarillo); color: var(--tinta); padding: 0 6px; box-shadow: 0 2px 0 #b88a12; }
   #end { background: rgba(6,9,112,.82); align-content: center; gap: 1em; }
   #end h2 { margin: 0; color: var(--amarillo); font-size: clamp(22px, 5vmin, 44px); text-shadow: 3px 3px 0 var(--tinta); }
   #end p { margin: 0 auto; max-width: 30em; font-size: clamp(13px, 2.5vmin, 20px); line-height: 1.35; }
@@ -67,6 +71,7 @@
     <span id="dlgNext">Enter ▸</span>
   </div>
 
+  <div id="prompt" hidden></div>
   <button id="skip" hidden>Saltar intro</button>
   <div id="hint" hidden>← → mover · Espacio saltar · X lanzar pollo · C congelar</div>
 

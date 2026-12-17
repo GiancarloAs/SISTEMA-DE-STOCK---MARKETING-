@@ -206,6 +206,7 @@
       eggs: [[17.5, 7], [18.5, 6.5], [19.5, 7], [26, 4], [27, 4], [33, 3.5], [41, 5], [42, 5.5], [46.5, 3.4], [55, 5], [58, 4], [66, 6], [71, 4.2], [72, 4.2]]
         .map(([c, r]) => ({ x: c * T, y: r * T, got: false })),
       chest: { x: 26 * T + 16, y: 6 * T, open: false },
+      loose: [[200 + 330, GY], [200 - 110, GY], [35 * T, GY], [50 * T, 5 * T], [62 * T, GY], [72 * T, 6 * T]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
       store: { x: 76.5 * T, w: 360 },
       truck: { x: 200, y: GY },
@@ -384,6 +385,14 @@
     });
     ents.motos = ents.motos.filter(m => m.x > -200);
 
+    // pollos sueltos
+    ents.loose.forEach(l => {
+      if (!l.got && Math.abs(P.x - l.x) < 28 && Math.abs(P.y - l.y) < 40) {
+        l.got = true; SFX.egg(); burst(l.x, l.y - 16, '#ffe3d6', 8);
+        if (P.hearts < 3) { P.hearts++; pop(l.x, l.y - 60, '+1 VIDA', '#ff7b8c'); }
+        else { P.score += 25; pop(l.x, l.y - 60, '+25 POLLO RECUPERADO', '#ffe3d6'); }
+      }
+    });
     // huevos dorados
     ents.eggs.forEach(e => {
       if (!e.got && Math.abs(P.x - e.x - 10) < 24 && P.y > e.y && P.y - P.h < e.y + 22) {
@@ -401,6 +410,41 @@
     // cámara
     const target = Math.max(0, Math.min(COLS * T - VW, P.x - VW * 0.38));
     camX += (target - camX) * 0.12;
+  }
+
+  /* ================= AYUDA DE TECLAS SEGÚN LO QUE ESTÁ CERCA ================= */
+  const TOUCH = matchMedia('(pointer: coarse)').matches;
+  const KEY = TOUCH ? { jump: '▲', throw: 'Pollo', ice: '❄', walk: '▶' } : { jump: 'Espacio', throw: 'X', ice: 'C', walk: '→' };
+  function currentHint() {
+    if (mode !== 'play') return null;
+    const ahead = d => (d.x - P.x) * P.face > -40;
+    const near = (o, r) => Math.abs(o.x - P.x) < r && Math.abs(o.y - P.y) < 140;
+    const fz = ents.dogs.find(d => d.frz > 0 && near(d, 170));
+    if (fz) return [[KEY.jump, 'súbete al hielo'], [KEY.ice, 'rómpelo']];
+    const en = ents.dogs.find(d => (d.st === 'walk') && !d.frz && near(d, 230));
+    if (en) return P.gun ? [[KEY.ice, 'congelar al ratero'], [KEY.jump, 'saltarle encima']] : [[KEY.throw, 'marearlo con un pollo'], [KEY.jump, 'saltarle encima']];
+    const mo = ents.motos.find(m => !m.frz && Math.abs(m.x - P.x) < 320);
+    if (mo) return P.gun ? [[KEY.ice, 'frenar la mototaxi'], [KEY.jump, 'saltar']] : [[KEY.jump, 'salta la mototaxi']];
+    const cu = ents.customers.find(c => !c.done && near(c, 260));
+    if (cu) return [[KEY.throw, (cu.x - P.x) * P.face < 0 ? 'voltea y lanza el pollo' : 'lanzar pollo al vecino']];
+    if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 150 && P.face > 0)) return [[KEY.jump, 'saltar la zanja']];
+    const ch = ents.chest;
+    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [[KEY.jump, 'sube al toldo y toca el cofre']];
+    if (ents.gunDrop) return [[KEY.walk, 'recoge la pistola']];
+    const lo = ents.loose.find(l => !l.got && near(l, 160));
+    if (lo) return [[KEY.walk, 'pasa encima para recoger el pollo']];
+    if (P.del >= 3 && ents.store.x - P.x < 400) return [[KEY.walk, 'entra a la tienda Noraves']];
+    return null;
+  }
+  let hintKey = '';
+  function updateHint() {
+    const h = currentHint(); const el = $('prompt');
+    if (!h) { el.hidden = true; hintKey = ''; return; }
+    const k = JSON.stringify(h);
+    if (k !== hintKey) { hintKey = k; el.innerHTML = h.map(([key, txt]) => `<span><kbd>${key}</kbd>${txt}</span>`).join(''); }
+    el.hidden = false;
+    const sx = (P.x - camX) / VW * 100, sy = (P.y - 96) / VH * 100;
+    el.style.left = Math.max(14, Math.min(86, sx)) + '%'; el.style.top = Math.max(12, sy) + '%';
   }
 
   /* ================= PARTÍCULAS ================= */
@@ -436,7 +480,6 @@
     poste(tr.x + 306, tr.y);
     // jabas regadas por el choque
     draw('jabaS', tr.x - 40, GY - 36); draw('jabaS', tr.x - 74, GY - 36); draw('jabaS', tr.x - 58, GY - 70);
-    draw('pack', tr.x + 330, GY - 30); draw('pack', tr.x - 110, GY - 30, true);
     draw('store', ents.store.x, GY - IMG.store.height + 2);
     // fichas
     const c0 = Math.max(0, Math.floor(camX / T)), c1 = Math.min(COLS - 1, c0 + 21);
@@ -455,6 +498,8 @@
     const ch = ents.chest;
     draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
     if (!ch.open) { const by = Math.sin(frame / 10) * 2; ctx.globalAlpha = 0.5 + Math.sin(frame / 8) * 0.3; draw('ice_gun', ch.x - 22, ch.y - 74 + by); ctx.globalAlpha = 1; }
+    // pollos sueltos para recoger
+    ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 22, l.y - 32 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
     // huevos
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
     // vecinos
@@ -639,7 +684,7 @@
   function startPlay() {
     mode = 'play'; scene = null; hideDialog(); $('skip').hidden = true;
     P.x = 236; P.y = GY; P.face = 1;
-    $('hint').hidden = false; setTimeout(() => { $('hint').hidden = true; }, 6000);
+    $('hint').hidden = false; setTimeout(() => { $('hint').hidden = true; }, 4000);
   }
   function finishLevel() {
     mode = 'win'; SFX.deliver(); hideDialog();
@@ -678,6 +723,7 @@
     }
     if (mode === 'title') drawTitle();
     else { drawWorld(); if (mode !== 'intro') drawHUD(); }
+    updateHint();
     requestAnimationFrame(loop);
   }
 
