@@ -26,6 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
+  FILES.arma_mototaxi = 'img/mototaxi.png';
   for (let i = 0; i < 6; i++) FILES['arma_ratAtk' + i] = 'img/ratero_ataque' + i + '.png';
   for (let i = 0; i < 4; i++) { FILES['arma_trineo' + i] = 'img/trineo' + i + '.png'; FILES['arma_trineoSolo' + i] = 'img/trineo_solo' + i + '.png'; }
   ['gw0', 'gw1', 'gw2', 'gw3', 'gw4', 'gw5', 'gw6', 'gw7', 'gj1', 'gj2', 'gj3', 'gland', 'gshoot'].forEach(k => { FILES['arma_' + k] = 'img/norman-arma/g_' + k + '.png'; });
@@ -261,7 +262,7 @@
   function allFrozen() {
     const out = [];
     ents.dogs.forEach(d => { if (d.frz > 0 && d.st !== 'gone') out.push({ x: d.x, top: d.y - 82, hw: 30 }); });
-    ents.motos.forEach(m => { if (m.frz > 0) out.push({ x: m.x, top: m.y - 70, hw: 48 }); });
+    ents.motos.forEach(m => { if (m.frz > 0) out.push({ x: m.x, top: m.y - 92, hw: 56 }); });
     return out;
   }
 
@@ -355,7 +356,7 @@
           }
         });
         ents.motos.forEach(m => {
-          if (hit(m, 50, 70)) { s.life = 0; m.frz = 360; SFX.freeze(); iceBlast(m.x, m.y - 34, 1.2); pop(m.x, m.y - 90, '¡FRENADA EN SECO!', '#bff1ff'); }
+          if (hit(m, 56, 92)) { s.life = 0; m.frz = 360; SFX.freeze(); iceBlast(m.x, m.y - 34, 1.2); pop(m.x, m.y - 90, '¡FRENADA EN SECO!', '#bff1ff'); }
         });
       }
     });
@@ -396,8 +397,8 @@
       m.t++;
       if (m.frz > 0) { m.frz--; return; }
       m.x += m.vx;
-      if (Math.abs(m.x - P.x) < 46 && P.y > m.y - 62 && P.y - P.h < m.y) {
-        if (P.vy > 1 && P.y < m.y - 40) { P.vy = -8; SFX.stomp(); } else hurt(m.x);
+      if (Math.abs(m.x - P.x) < 52 && P.y > m.y - 80 && P.y - P.h < m.y) {
+        if (P.vy > 1 && P.y < m.y - 60) { P.vy = -8; SFX.stomp(); } else hurt(m.x);
       }
     });
     ents.motos = ents.motos.filter(m => m.x > -200);
@@ -567,8 +568,9 @@
       if (d.st === 'happy') for (let i = 0; i < 3; i++) { const a = frame / 8 + i * 2.1; ctxText(ctx, '+', Math.round(d.x - 4 + Math.cos(a) * 14), Math.round(d.y - 80 + Math.sin(a) * 4), '#ffd300', 2); }
     });
     ents.motos.forEach(m => {
-      const im = (m.t >> 2) % 2 ? 'moto1' : 'moto0';
-      if (m.frz > 0) frozen(im, m.x, m.y, true, m.frz, 104, 74); else drawAnchored(im, m.x, m.y + 2, true);
+      const jit = m.frz > 0 ? 0 : ((m.t >> 1) % 2);
+      if (m.frz > 0) frozen('arma_mototaxi', m.x, m.y + 2, false, m.frz, 120, 96); else drawAnchored('arma_mototaxi', m.x, m.y + 2 - jit, false);
+      if (!m.frz && m.t % 4 === 0) parts.push({ k: 'smoke', x: m.x + 52, y: m.y - 14, vx: 0.8, vy: -0.4, r: 3, t: 0, life: 30 });
     });
     // pistola caída
     const g = ents.gunDrop; if (g && (g.t > 90 || (frame >> 2) % 2)) draw('ice_gun', g.x - 22, g.y - 22);
@@ -771,9 +773,9 @@
   let tapped = false, dlgTimer = null;
   $('stage').addEventListener('pointerdown', e => { if (!e.target.closest('[data-k]') && !e.target.closest('button') && !e.target.closest('#howto')) tapped = true; });
   function dialog(who, text, wait) {
-    const d = $('dialog'); d.hidden = false;
+    const d = $('dialog'); d.hidden = false; d.classList.toggle('toast', !wait);
     $('dlgWho').textContent = who || ''; $('dlgWho').hidden = !who;
-    $('dlgPortrait').hidden = who !== 'Norman';
+    $('dlgPortrait').hidden = who !== 'Norman' || !wait;
     $('dlgText').textContent = text; $('dlgNext').hidden = !wait;
   }
   function hideDialog() { $('dialog').hidden = true; }
