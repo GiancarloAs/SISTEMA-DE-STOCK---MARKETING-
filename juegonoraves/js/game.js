@@ -26,7 +26,8 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.hueco = 'img/hueco.png';
+  ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_ratAtk' + i] = 'img/ratero_ataque' + i + '.png';
   for (let i = 0; i < 4; i++) { FILES['arma_trineo' + i] = 'img/trineo' + i + '.png'; FILES['arma_trineoSolo' + i] = 'img/trineo_solo' + i + '.png'; }
   ['gw0', 'gw1', 'gw2', 'gw3', 'gw4', 'gw5', 'gw6', 'gw7', 'gj1', 'gj2', 'gj3', 'gland', 'gshoot'].forEach(k => { FILES['arma_' + k] = 'img/norman-arma/g_' + k + '.png'; });
@@ -217,6 +218,8 @@
       gaps: [[43, 45], [65, 66]]
     };
   }
+  // hueco en la pista dibujado sobre cada tramo sin suelo
+  function holeOf(g) { const [a, b] = g, w = (b - a + 1) * T + 64, h = Math.round(w * 0.5); return { cx: (a + b + 1) * T / 2, w, h, top: GY - Math.round(h * 0.38) }; }
   const tileAt = (px, py) => {
     const c = Math.floor(px / T), r = Math.floor(py / T);
     if (c < 0) return 1; if (c >= COLS || r < 0 || r >= ROWS) return 0; return grid[r][c];
@@ -280,6 +283,16 @@
 
   /* ================= ACTUALIZAR JUEGO ================= */
   function updatePlay() {
+    if (P.fall) {                                     // cayendo al hueco
+      const F = P.fall; F.t++;
+      if (F.t >= 64) {
+        P.fall = null; P.hearts--; P.hits = (P.hits || 0) + 1; shake = 8;
+        if (P.hearts <= 0) return gameOver();
+        P.x = P.safeX; P.y = GY; P.vy = 0; P.vx = 0; P.inv = 90; say(null, 'Cuidado con los huecos de la pista: sáltalos con ▲.', 2200);
+      }
+      const target = (P.x - VW * 0.38); camX += (Math.max(0, Math.min(COLS * T - VW, target)) - camX) * 0.12;
+      return;
+    }
     const ax = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     if (ax) { P.vx += ax * 0.42; P.face = ax; } else P.vx *= P.onG ? 0.74 : 0.94;
     P.vx = Math.max(-3.4, Math.min(3.4, P.vx)); if (Math.abs(P.vx) < 0.05) P.vx = 0;
@@ -292,7 +305,9 @@
     if (P.onG && !wasG) P.land = 8; else if (P.land > 0) P.land--;
     if (P.onG && !ents.gaps.some(([a, b]) => P.x > a * T - 30 && P.x < (b + 1) * T + 30)) P.safeX = P.x;
     if (P.x < 20) P.x = 20;
-    if (P.y > VH + 80) { P.hearts--; P.hits = (P.hits || 0) + 1; shake = 8; SFX.hurt(); if (P.hearts <= 0) return gameOver(); P.x = P.safeX; P.y = GY - 40; P.vy = 0; P.vx = 0; P.inv = 90; }
+    const gap = ents.gaps.find(([a, b]) => P.x > a * T && P.x < (b + 1) * T);
+    if (gap && P.y > GY + 4) { P.fall = { t: 0, H: holeOf(gap), x0: P.x }; P.vx = 0; P.vy = 0; P.gunHad = P.gun; SFX.hurt(); [600, 480, 360, 240].forEach((f, i) => setTimeout(() => beep(f, f * 0.7, 0.12, 'triangle', 0.06), i * 110)); return; }
+    if (P.y > VH + 80) { P.y = GY; }
     if (P.inv > 0) P.inv--;
     if (P.act > 0) P.act--;
     P.anim += Math.abs(P.vx) * 0.075 + 0.02;
@@ -451,7 +466,7 @@
     if (mo) return P.gun ? [['ice', 'Frena la mototaxi'], ['jump', 'O sáltala']] : [['jump', 'Salta la mototaxi']];
     const cu = ents.customers.find(c => !c.done && near(c, 260));
     if (cu) return (cu.x - P.x) * P.face < 0 ? [[dir(cu), 'Mira al vecino'], ['throw', 'Entrega el pollo']] : [['throw', 'Entrega el pollo']];
-    if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 150 && P.face > 0)) return [['jump', 'Salta la zanja']];
+    if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 170 && P.face > 0)) return [['jump', 'Salta el hueco']];
     const ch = ents.chest;
     if (!ch.open && Math.abs(ch.x - P.x) < 220) return [['jump', 'Sube al toldo'], [dir(ch), 'Toca el cofre']];
     if (ents.gunDrop) return [[dir(ents.gunDrop), 'Recoge la pistola']];
@@ -530,16 +545,8 @@
         ctx.fillStyle = '#120f3d'; ctx.fillRect(px - 3, GY - 2, 10, 3);
       });
     }
-    // zanjas con barrera de obra
-    ents.gaps.forEach(([a, b]) => {
-      const x0 = a * T, w = (b - a + 1) * T;
-      const layers = ['#6b4a2e', '#563a23', '#43301d', '#33241a', '#241a14', '#17110e'];
-      layers.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x0, GY + 2 + i * 15, w, VH); });
-      ctx.fillStyle = '#8a6a48'; for (let i = 0; i < w; i += 6) ctx.fillRect(x0 + i, GY + 2 + ((i * 7) % 5), 3, 2);
-      ctx.fillStyle = '#120f3d'; ctx.fillRect(x0 - 2, GY, 2, VH); ctx.fillRect(x0 + w, GY, 2, VH);
-      barrier(x0 - 4, GY); barrier(x0 + w - 22, GY);
-      for (let i = 0; i < w + 20; i += 2) { ctx.fillStyle = Math.floor(i / 8) % 2 ? '#ffffff' : '#ef3b2c'; ctx.fillRect(x0 - 8 + i, GY - 36 + Math.round(Math.sin(i / (w + 20) * Math.PI) * 6), 2, 3); }
-    });
+    // huecos en la pista
+    ents.gaps.forEach(g => { const H = holeOf(g); if (IMG.hueco) ctx.drawImage(IMG.hueco, Math.round(H.cx - H.w / 2), H.top, H.w, H.h); });
     // cofre
     const ch = ents.chest;
     draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
@@ -663,6 +670,21 @@
     return 'norman_w2';
   }
   function drawNorman() {
+    if (P.fall) {
+      const F = P.fall, t = F.t, H = F.H, flip = P.face < 0;
+      const im = t < 12 ? 'arma_caida1' : t < 30 ? 'arma_caida2' : 'arma_caida3';
+      const c = IMG[im]; if (!c) return;
+      const k = t < 30 ? 1 : Math.max(0.15, 1 - (t - 30) / 34);
+      const x = F.x0 + (H.cx - F.x0) * Math.min(1, t / 30), y = t < 12 ? GY : GY + (t - 12) * 1.4;
+      ctx.save();
+      if (t >= 24) { ctx.beginPath(); ctx.ellipse(H.cx, H.top + H.h * 0.5, H.w * 0.4, H.h * 0.38, 0, 0, 7); ctx.clip(); }
+      ctx.globalAlpha = t < 40 ? 1 : Math.max(0, 1 - (t - 40) / 24);
+      const w = c.width * k, h = c.height * k;
+      if (flip) { ctx.translate(Math.round(x), 0); ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, y - h, w, h); }
+      else ctx.drawImage(c, Math.round(x - w / 2), Math.round(y - h), w, h);
+      ctx.restore();
+      return;
+    }
     if (P.inv > 0 && (P.inv >> 2) % 2) return;
     const im = normanFrame(); const flip = P.face < 0; const c = IMG[im];
     draw('bag', P.x - (flip ? -6 : 34), P.y - 50, flip);
