@@ -158,6 +158,27 @@
     b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
   });
   const take = k => { const v = pressed[k]; pressed[k] = false; return v; };
+  // joystick de vidrio: aparece donde pones el dedo en la mitad izquierda
+  (function joystick() {
+    const zone = document.getElementById('tzone'), joy = document.getElementById('joy'), knob = joy.querySelector('.knob');
+    let id = null, ox = 0, oy = 0;
+    const R = () => parseFloat(getComputedStyle(document.getElementById('touch')).getPropertyValue('--u')) * 12;
+    zone.addEventListener('pointerdown', e => {
+      if (id !== null) return; id = e.pointerId; try { zone.setPointerCapture(id); } catch (err) { /* sin captura */ }
+      const r = zone.getBoundingClientRect(); ox = e.clientX - r.left; oy = e.clientY - r.top;
+      joy.style.left = ox + 'px'; joy.style.top = oy + 'px'; knob.style.left = '0px'; knob.style.top = '0px'; joy.hidden = false;
+      document.getElementById('tzHint').classList.add('gone');
+    });
+    zone.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      const r = zone.getBoundingClientRect(); let dx = e.clientX - r.left - ox, dy = e.clientY - r.top - oy;
+      const m = Math.hypot(dx, dy), lim = R(); if (m > lim) { dx *= lim / m; dy *= lim / m; }
+      knob.style.left = dx + 'px'; knob.style.top = dy + 'px';
+      const dead = lim * 0.25; keys.left = dx < -dead; keys.right = dx > dead;
+    });
+    const end = e => { if (e.pointerId !== id) return; id = null; joy.hidden = true; keys.left = keys.right = false; };
+    zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+  })();
 
   /* ================= NIVEL: AV. LARCO ================= */
   const COLS = 88;
@@ -882,19 +903,22 @@
     }
     if (mode === 'title') drawTitle();
     else { drawWorld(); if (mode !== 'intro') drawHUD(); if (mode === 'win' && W) drawWin(); }
-    $('btnIce').classList.toggle('locked', !P.gun);
+    document.querySelectorAll('[data-k=ice]').forEach(b => b.classList.toggle('locked', !P.gun));
     updateHint();
     requestAnimationFrame(loop);
   }
 
   function fit() {
-    const st = $('stage'), wrap = $('wrap'), padH = 118;
-    const W = innerWidth - 16, H = innerHeight - 16;
-    let s1 = Math.min(W / VW, (H - padH) / VH);
-    const overlay = s1 < 0.62 || (H - padH) / VH < W / VW * 0.62;
-    wrap.classList.toggle('overlay', overlay && TOUCH);
-    const s2 = (overlay && TOUCH) ? Math.min(W / VW, H / VH) : s1;
-    const k = s2 >= 1 ? Math.floor(s2 * 4) / 4 : s2;
+    const st = $('stage');
+    document.body.classList.toggle('touchmode', TOUCH);
+    if (TOUCH) {
+      const k = Math.min(innerWidth / VW, innerHeight / VH);
+      st.style.width = Math.floor(VW * k) + 'px'; st.style.height = Math.floor(VH * k) + 'px';
+      $('touch').style.setProperty('--u', (VH * k / 100) + 'px');
+      return;
+    }
+    const padH = 118, W = innerWidth - 16, H = innerHeight - 16;
+    const s1 = Math.min(W / VW, (H - padH) / VH); const k = s1 >= 1 ? Math.floor(s1 * 4) / 4 : s1;
     st.style.width = Math.floor(VW * k) + 'px'; st.style.height = Math.floor(VH * k) + 'px';
   }
   addEventListener('resize', fit);

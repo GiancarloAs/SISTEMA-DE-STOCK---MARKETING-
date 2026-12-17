@@ -95,6 +95,32 @@
   #rotate { display: none; position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--amarillo); color: var(--tinta);
     font-weight: 700; padding: .5em 1em; box-shadow: 0 0 0 3px var(--tinta); z-index: 5; font-size: 15px; white-space: nowrap; }
   @media (pointer: coarse) and (orientation: portrait) { #rotate { display: block; } }
+  /* controles táctiles de vidrio (solo celular) */
+  #touch { position: absolute; inset: 0; display: none; pointer-events: none; --u: 3.6px; }
+  body.touchmode #touch { display: block; }
+  body.touchmode #pad, body.touchmode #rotate ~ #wrap #pad { display: none; }
+  body.touchmode:not(.playing) #touch { display: none; }
+  #tzone { position: absolute; left: 0; top: 22%; width: 55%; bottom: 0; pointer-events: auto; touch-action: none; }
+  #tzHint { position: absolute; left: 6%; bottom: 8%; font-size: calc(var(--u) * 3.6); color: rgba(255,255,255,.85); text-shadow: 1px 1px 0 var(--tinta);
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.4); padding: .3em .7em; border-radius: 999px; transition: opacity .4s; }
+  #tzHint.gone { opacity: 0; }
+  .glass { background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    box-shadow: inset 0 2px 8px rgba(255,255,255,.35), 0 3px 10px rgba(0,0,0,.25); }
+  #joy { position: absolute; width: 0; height: 0; pointer-events: none; }
+  #joy .base, #joy .knob { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.6);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); box-shadow: inset 0 2px 8px rgba(255,255,255,.35), 0 3px 10px rgba(0,0,0,.25); }
+  #joy .base { width: calc(var(--u) * 30); height: calc(var(--u) * 30); left: 0; top: 0; }
+  #joy .knob { width: calc(var(--u) * 13); height: calc(var(--u) * 13); left: 0; top: 0; background: rgba(255,255,255,.45); }
+  #tbtns { position: absolute; right: 2.5%; bottom: 4%; width: calc(var(--u) * 46); height: calc(var(--u) * 42); pointer-events: auto; }
+  .gbtn { position: absolute; border-radius: 50%; display: grid; place-items: center; touch-action: none; font: 700 calc(var(--u) * 8) 'Pixelify Sans';
+    background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    box-shadow: inset 0 2px 8px rgba(255,255,255,.35), 0 3px 10px rgba(0,0,0,.25); }
+  .gbtn img { width: 60%; image-rendering: pixelated; }
+  .gbtn.jump { right: 0; bottom: 0; width: calc(var(--u) * 21); height: calc(var(--u) * 21); color: var(--amarillo); text-shadow: 0 2px 0 var(--tinta); }
+  .gbtn.throw { right: calc(var(--u) * 24); bottom: 0; width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
+  .gbtn.ice { right: calc(var(--u) * 5); bottom: calc(var(--u) * 24); width: calc(var(--u) * 16); height: calc(var(--u) * 16); color: var(--hielo); text-shadow: 0 2px 0 var(--tinta); }
+  .gbtn.on { background: rgba(255,255,255,.42); transform: scale(.94); }
+  .gbtn.locked { opacity: .35; }
   @media (prefers-reduced-motion: reduce) { #dlgNext { animation: none; } }
 </style>
 </head>
@@ -129,6 +155,15 @@
     <button class="cta" id="go">¡A jugar!</button>
   </div>
 
+  <div id="touch">
+    <div id="tzone"><span id="tzHint">Toca y desliza para caminar</span>
+      <div id="joy" hidden><div class="base"></div><div class="knob"></div></div></div>
+    <div id="tbtns">
+      <div class="gbtn ice locked" data-k="ice" aria-label="Congelar">❄</div>
+      <div class="gbtn throw" data-k="throw" aria-label="Lanzar pollo"><img src="img/pollo.png" alt=""></div>
+      <div class="gbtn jump" data-k="jump" aria-label="Saltar">▲</div>
+    </div>
+  </div>
   <div id="prompt" hidden></div>
   <button class="cta" id="skip" hidden>Saltar intro</button>
   <button id="help" aria-label="Cómo jugar">?</button>
