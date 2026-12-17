@@ -172,6 +172,7 @@
     ' ': 'jump', z: 'jump', Z: 'jump', x: 'throw', X: 'throw', j: 'throw', J: 'throw', c: 'ice', C: 'ice', k: 'ice', K: 'ice', Enter: 'ok' };
   addEventListener('keydown', e => { const k = MAP[e.key]; if (!k) return; e.preventDefault(); if (!keys[k]) pressed[k] = true; keys[k] = true; });
   addEventListener('keyup', e => { const k = MAP[e.key]; if (k) keys[k] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   document.querySelectorAll('[data-k]').forEach(b => {
     const k = b.dataset.k;
     const on = e => { e.preventDefault(); if (!keys[k]) pressed[k] = true; keys[k] = true; b.classList.add('on'); };
@@ -414,26 +415,32 @@
 
   /* ================= AYUDA DE TECLAS SEGÚN LO QUE ESTÁ CERCA ================= */
   const TOUCH = matchMedia('(pointer: coarse)').matches;
-  const KEY = TOUCH ? { jump: '▲', throw: 'Pollo', ice: '❄', walk: '▶' } : { jump: 'Espacio', throw: 'X', ice: 'C', walk: '→' };
+  if (TOUCH) document.body.classList.add('touch');
+  const ICON = { jump: '▲', ice: '❄', left: '◀', right: '▶' };
+  const KEYN = { jump: 'Espacio', throw: 'X', ice: 'C', left: '←', right: '→' };
+  function chip(kind, text) {
+    const ic = kind === 'throw' ? `<img src="${IMG.pack.toDataURL()}" alt="">` : ICON[kind];
+    return `<span class="chip k-${kind}"><i>${ic}</i>${text}<small>${KEYN[kind]}</small></span>`;
+  }
   function currentHint() {
     if (mode !== 'play') return null;
-    const ahead = d => (d.x - P.x) * P.face > -40;
     const near = (o, r) => Math.abs(o.x - P.x) < r && Math.abs(o.y - P.y) < 140;
+    const dir = o => (o.x > P.x ? 'right' : 'left');
     const fz = ents.dogs.find(d => d.frz > 0 && near(d, 170));
-    if (fz) return [[KEY.jump, 'súbete al hielo'], [KEY.ice, 'rómpelo']];
-    const en = ents.dogs.find(d => (d.st === 'walk') && !d.frz && near(d, 230));
-    if (en) return P.gun ? [[KEY.ice, 'congelar al ratero'], [KEY.jump, 'saltarle encima']] : [[KEY.throw, 'marearlo con un pollo'], [KEY.jump, 'saltarle encima']];
+    if (fz) return [['jump', 'Súbete al hielo'], ['ice', 'Rómpelo']];
+    const en = ents.dogs.find(d => d.st === 'walk' && !d.frz && near(d, 230));
+    if (en) return P.gun ? [['ice', 'Congela al ratero'], ['jump', 'O sáltale encima']] : [['throw', 'Lánzale pollo'], ['jump', 'O sáltale encima']];
     const mo = ents.motos.find(m => !m.frz && Math.abs(m.x - P.x) < 320);
-    if (mo) return P.gun ? [[KEY.ice, 'frenar la mototaxi'], [KEY.jump, 'saltar']] : [[KEY.jump, 'salta la mototaxi']];
+    if (mo) return P.gun ? [['ice', 'Frena la mototaxi'], ['jump', 'O sáltala']] : [['jump', 'Salta la mototaxi']];
     const cu = ents.customers.find(c => !c.done && near(c, 260));
-    if (cu) return [[KEY.throw, (cu.x - P.x) * P.face < 0 ? 'voltea y lanza el pollo' : 'lanzar pollo al vecino']];
-    if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 150 && P.face > 0)) return [[KEY.jump, 'saltar la zanja']];
+    if (cu) return (cu.x - P.x) * P.face < 0 ? [[dir(cu), 'Mira al vecino'], ['throw', 'Entrega el pollo']] : [['throw', 'Entrega el pollo']];
+    if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 150 && P.face > 0)) return [['jump', 'Salta la zanja']];
     const ch = ents.chest;
-    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [[KEY.jump, 'sube al toldo y toca el cofre']];
-    if (ents.gunDrop) return [[KEY.walk, 'recoge la pistola']];
+    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [['jump', 'Sube al toldo'], [dir(ch), 'Toca el cofre']];
+    if (ents.gunDrop) return [[dir(ents.gunDrop), 'Recoge la pistola']];
     const lo = ents.loose.find(l => !l.got && near(l, 160));
-    if (lo) return [[KEY.walk, 'pasa encima para recoger el pollo']];
-    if (P.del >= 3 && ents.store.x - P.x < 400) return [[KEY.walk, 'entra a la tienda Noraves']];
+    if (lo) return [[dir(lo), 'Recoge el pollo']];
+    if (P.del >= 3 && ents.store.x - P.x < 400) return [['right', 'Entra a la tienda']];
     return null;
   }
   let hintKey = '';
@@ -441,7 +448,7 @@
     const h = currentHint(); const el = $('prompt');
     if (!h) { el.hidden = true; hintKey = ''; return; }
     const k = JSON.stringify(h);
-    if (k !== hintKey) { hintKey = k; el.innerHTML = h.map(([key, txt]) => `<span><kbd>${key}</kbd>${txt}</span>`).join(''); }
+    if (k !== hintKey) { hintKey = k; el.innerHTML = h.map(([kind, txt]) => chip(kind, txt)).join(''); }
     el.hidden = false;
     const sx = (P.x - camX) / VW * 100, sy = (P.y - 96) / VH * 100;
     el.style.left = Math.max(14, Math.min(86, sx)) + '%'; el.style.top = Math.max(12, sy) + '%';
@@ -664,7 +671,7 @@
   /* ================= INTERFAZ (DOM) ================= */
   const $ = id => document.getElementById(id);
   let tapped = false, dlgTimer = null;
-  $('stage').addEventListener('pointerdown', e => { if (!e.target.closest('[data-k]') && !e.target.closest('button')) tapped = true; });
+  $('stage').addEventListener('pointerdown', e => { if (!e.target.closest('[data-k]') && !e.target.closest('button') && !e.target.closest('#howto')) tapped = true; });
   function dialog(who, text, wait) {
     const d = $('dialog'); d.hidden = false;
     $('dlgWho').textContent = who || ''; $('dlgWho').hidden = !who;
@@ -682,26 +689,33 @@
     $('title').hidden = true; $('skip').hidden = false; tapped = false;
   }
   function startPlay() {
-    mode = 'play'; scene = null; hideDialog(); $('skip').hidden = true;
+    scene = null; hideDialog(); $('skip').hidden = true;
     P.x = 236; P.y = GY; P.face = 1;
-    $('hint').hidden = false; setTimeout(() => { $('hint').hidden = true; }, 4000);
+    showHowto();
   }
+  function showHowto() {
+    mode = 'howto'; $('howto').hidden = false; document.body.classList.remove('playing');
+    for (const k in keys) keys[k] = false;
+  }
+  function resume() { $('howto').hidden = true; mode = 'play'; document.body.classList.add('playing'); }
+  $('go').addEventListener('click', resume);
+  $('help').addEventListener('click', () => { if (mode === 'play') showHowto(); });
   function finishLevel() {
-    mode = 'win'; SFX.deliver(); hideDialog();
+    mode = 'win'; document.body.classList.remove('playing'); SFX.deliver(); hideDialog();
     $('endTitle').textContent = '¡Pedidos entregados en Av. Larco!';
     $('endText').textContent = `Entregaste ${P.del} de 4 pedidos y juntaste ${P.eggs} huevos dorados. Puntaje: ${P.score}. Siguiente parada: Chan Chan.`;
     $('end').hidden = false;
     try { const b = +localStorage.getItem('norman_best') || 0; if (P.score > b) localStorage.setItem('norman_best', P.score); } catch (e) { /* sin almacenamiento */ }
   }
   function gameOver() {
-    mode = 'over'; hideDialog();
+    mode = 'over'; document.body.classList.remove('playing'); hideDialog();
     $('endTitle').textContent = 'Los rateros te ganaron esta vez';
     $('endText').textContent = `Llevabas ${P.del} pedidos entregados. Consejo: un pollo bien lanzado deja mareado a un ratero, y la pistola los congela.`;
     $('end').hidden = false;
   }
   $('play').addEventListener('click', () => { beep(1, 1, 0.01); startIntro(); });
   $('skip').addEventListener('click', () => { if (mode === 'intro') startPlay(); });
-  $('again').addEventListener('click', () => { $('end').hidden = true; buildLevel(); resetPlayer(); startPlay(); });
+  $('again').addEventListener('click', () => { $('end').hidden = true; buildLevel(); resetPlayer(); P.x = 236; P.y = GY; resume(); });
 
   /* ================= BUCLE ================= */
   function drawTitle() {
@@ -717,25 +731,36 @@
     while (acc >= 1000 / 60) {
       acc -= 1000 / 60; frame++;
       if (mode === 'intro') { scene.update(); if (scene.done) startPlay(); }
+      else if (mode === 'howto') { if (take('ok')) resume(); }
       else if (mode === 'play') updatePlay();
       updateParts();
       for (const k in pressed) if (mode !== 'intro') pressed[k] = false;
     }
     if (mode === 'title') drawTitle();
     else { drawWorld(); if (mode !== 'intro') drawHUD(); }
+    $('btnIce').classList.toggle('locked', !P.gun);
     updateHint();
     requestAnimationFrame(loop);
   }
 
   function fit() {
-    const st = $('stage'); const W = innerWidth, H = innerHeight - (matchMedia('(pointer:coarse)').matches ? 0 : 0);
-    const s = Math.min(W / VW, H / VH); const k = s >= 1 ? Math.floor(s * 2) / 2 : s;
+    const st = $('stage'), wrap = $('wrap'), padH = 118;
+    const W = innerWidth - 16, H = innerHeight - 16;
+    let s1 = Math.min(W / VW, (H - padH) / VH);
+    const overlay = s1 < 0.62 || (H - padH) / VH < W / VW * 0.62;
+    wrap.classList.toggle('overlay', overlay && TOUCH);
+    const s2 = (overlay && TOUCH) ? Math.min(W / VW, H / VH) : s1;
+    const k = s2 >= 1 ? Math.floor(s2 * 4) / 4 : s2;
     st.style.width = Math.floor(VW * k) + 'px'; st.style.height = Math.floor(VH * k) + 'px';
   }
   addEventListener('resize', fit);
 
   loadPNGs().then(() => {
     buildProcedural(); buildBackground(); buildLevel(); fit();
+    $('icoPollo').src = IMG.pack.toDataURL();
+    $('hiCustomer').src = IMG.person0.toDataURL(); $('hiStore').src = IMG.store.toDataURL();
+    $('hiChest').src = IMG.chest.toDataURL(); $('hiThief').src = IMG.thief_walk0.toDataURL();
+    $('howKeys').innerHTML = chip('left', 'Izquierda') + chip('right', 'Derecha') + chip('jump', 'Saltar') + chip('throw', 'Lanzar pollo') + chip('ice', 'Congelar');
     $('loading').hidden = true; $('title').hidden = false;
     requestAnimationFrame(t => { last = t; loop(t); });
   });
