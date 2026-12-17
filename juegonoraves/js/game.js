@@ -20,7 +20,8 @@
   function both(name, cnv) { IMG[name] = cnv; IMG[name + '_L'] = flipCanvas(cnv); }
 
   const FILES = { fachadas: 'img/larco-fachadas.webp', suelo: 'img/larco-suelo.webp', cielo: 'img/larco-cielo.webp', camion: 'img/camion.png',
-    auto_blanco: 'img/auto_blanco.png', auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png' };
+    auto_blanco: 'img/auto_blanco.png', auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png',
+    vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png' };
   function loadPNGs() {
     const keys = Object.keys(window.ASSETS);
     const files = Object.keys(FILES).map(k => new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = res; im.src = FILES[k]; }));
@@ -266,9 +267,9 @@
       if (solid(tileAt(s.x, s.y))) { s.life = 0; burst(s.x, s.y, s.k === 'ice' ? '#bff1ff' : '#ffa700', 6); }
       if (s.k === 'pack') {
         ents.customers.forEach(c => {
-          if (!c.done && Math.abs(s.x - c.x) < 24 && s.y > c.y - 70 && s.y < c.y) {
+          if (!c.done && Math.abs(s.x - c.x) < 26 && s.y > c.y - 88 && s.y < c.y) {
             c.done = true; c.t = 0; s.life = 0; P.del++; P.score += 100; SFX.deliver();
-            pop(c.x, c.y - 90, ['¡GRACIAS NORMAN!', '¡FELIZ NAVIDAD!', '¡QUE RICO!', '¡JUSTO A TIEMPO!'][c.k], '#ffd300');
+            pop(c.x, c.y - 120, ['¡GRACIAS NORMAN!', '¡FELIZ NAVIDAD!', '¡QUE RICO!', '¡JUSTO A TIEMPO!'][c.k], '#ffd300');
             burst(c.x, c.y - 50, '#ffd300', 14);
           }
         });
@@ -468,11 +469,16 @@
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
     // vecinos
     ents.customers.forEach(c => {
-      const im = c.done ? 'personHappy' + c.k : 'person' + c.k;
-      const jump = c.done && c.t < 60 ? -Math.abs(Math.sin(c.t / 6)) * 10 : 0;
-      drawAnchored(im, c.x, c.y + jump, c.x > P.x);
-      if (!c.done) draw('bubble', c.x - 18, c.y - 110 + Math.sin(frame / 14) * 3);
+      const im = IMG[['vecina1', 'vecino2', 'vecina1', 'vecino2'][c.k]];
+      const jump = c.done && c.t < 70 ? -Math.round(Math.abs(Math.sin(c.t / 6)) * 12) : 0;
+      const y = c.y - im.height + 2 + jump;
+      if (c.x > P.x) { ctx.save(); ctx.translate(Math.round(c.x), 0); ctx.scale(-1, 1); ctx.drawImage(im, -Math.round(im.width / 2), y); ctx.restore(); }
+      else ctx.drawImage(im, Math.round(c.x - im.width / 2), y);
+      if (!c.done) draw('bubble', c.x - 18, c.y - im.height - 40 + Math.sin(frame / 14) * 3);
+      else if (c.t < 90) for (let i = 0; i < 3; i++) { const a2 = c.t / 10 + i * 2.1; ctxText(ctx, '+', Math.round(c.x - 4 + Math.cos(a2) * 18), Math.round(c.y - im.height - 14 - (c.t % 30)), '#ff7b8c', 3); }
     });
+    // clienta feliz comiendo junto a la tienda
+    if (IMG.vecina3) { const v = IMG.vecina3; ctx.drawImage(v, ents.store.x + 210, GY - v.height + 2 + ((frame >> 4) % 2 ? -1 : 0)); }
     // perros
     ents.dogs.forEach(d => {
       if (d.st === 'gone') return;
@@ -716,7 +722,7 @@
   loadPNGs().then(() => {
     buildProcedural(); buildBackground(); buildLevel(); fit();
     $('icoPollo').src = IMG.pack.toDataURL();
-    $('hiCustomer').src = IMG.person0.toDataURL(); $('hiStore').src = IMG.store.toDataURL();
+    $('hiCustomer').src = 'img/vecina1.png'; $('hiStore').src = IMG.store.toDataURL();
     $('hiChest').src = IMG.chest.toDataURL(); $('hiThief').src = IMG.thief_walk0.toDataURL();
     $('howKeys').innerHTML = chip('left', 'Izquierda') + chip('right', 'Derecha') + chip('jump', 'Saltar') + chip('throw', 'Lanzar pollo') + chip('ice', 'Congelar');
     $('loading').hidden = true; $('title').hidden = false;
