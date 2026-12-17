@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.hueco = 'img/hueco.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.hueco = 'img/hueco.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_ratAtk' + i] = 'img/ratero_ataque' + i + '.png';
   for (let i = 0; i < 4; i++) { FILES['arma_trineo' + i] = 'img/trineo' + i + '.png'; FILES['arma_trineoSolo' + i] = 'img/trineo_solo' + i + '.png'; }
@@ -193,24 +193,24 @@
     const crate = (c, r) => { grid[r][c] = 3; };
     // Progresión: recoger → entregar → primer ratero → cofre → zanja + ratero → mototaxi → balcón → tienda
     ground(0, 42); ground(46, 64); ground(67, COLS - 1);
-    plat(24, 10, 3, 5);          // puesto con huevos sobre la primera entrega
-    plat(35, 11, 4, 4);          // puesto con el cofre
-    plat(48, 10, 3, 5);
-    plat(57, 11, 3, 4);
-    plat(70, 10, 4, 2);          // balcón con el último vecino
-    crate(59, 13); crate(60, 13); crate(60, 12);
+    // maquinaria de obra en la pista: se puede subir por escalones (chasis/pala → capó → techo)
+    const MACH = { aplanadora: [[4, 60, 52], [62, 112, 99]], retroexcavadora: [[10, 46, 45], [50, 82, 73], [86, 150, 110]] };
+    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T]];
+    const plats = [];
+    machines.forEach(([k, x]) => MACH[k].forEach(([a, b, h]) => plats.push([x + a, x + b, GY - h])));
     ents = {
       customers: [
         { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
-        { x: 71 * T + 32, y: 10 * T, k: 2 }].map(c => Object.assign(c, { done: false, t: 0 })),
+        { x: 70 * T + 118, y: GY - 110, k: 2 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 }]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: 'walk', t: 0, frz: 0 })),
       motos: [],
       motoTriggered: false,
       eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4]]
         .map(([c, r]) => ({ x: c * T, y: (r + 5) * T, got: false })),
-      chest: { x: 36 * T + 32, y: 11 * T, open: false },
-      loose: [[330, GY], [560, GY], [39 * T, GY], [49 * T, 10 * T], [63 * T + 16, GY], [74 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
+      chest: { x: 35 * T + 87, y: GY - 99, open: false },
+      machines, plats,
+      loose: [[330, GY], [560, GY], [39 * T, GY], [47 * T, GY], [63 * T + 16, GY], [74 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
       store: { x: 2506 - 72, w: 150 },
       truck: { x: -40, y: GY },
@@ -255,6 +255,9 @@
         if (hit && b.y >= r * T) { b.y = r * T; b.vy = 0; b.onG = true; break; }
       }
       // plataformas de hielo (enemigos congelados)
+      if (!b.onG && b === P) for (const [x0, x1, py] of ents.plats) {
+        if (P.x > x0 && P.x < x1 && prevBottom <= py + 1 && P.y >= py) { P.y = py; P.vy = 0; P.onG = true; break; }
+      }
       if (!b.onG && b === P) for (const d of allFrozen()) {
         if (Math.abs(P.x - d.x) < d.hw + 8 && prevBottom <= d.top + 1 && P.y >= d.top) { P.y = d.top; P.vy = 0; P.onG = true; }
       }
@@ -324,7 +327,7 @@
         shots.push({ k: 'ice', x: P.x + P.face * 58, y: P.y - 34, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
         parts.push({ k: 'ring', x: P.x + P.face * 58, y: P.y - 34, t: 0, life: 14 });
         for (let i = 0; i < 6; i++) parts.push({ k: 'flake', x: P.x + P.face * 58, y: P.y - 34, vx: P.face * (1 + Math.random() * 2), vy: (Math.random() - 0.5) * 3, t: 0, life: 20 + Math.random() * 10 });
-      } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre del toldo.', 2200);
+      } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre sobre la aplanadora.', 2200);
     }
 
     // cofre
@@ -468,7 +471,7 @@
     if (cu) return (cu.x - P.x) * P.face < 0 ? [[dir(cu), 'Mira al vecino'], ['throw', 'Entrega el pollo']] : [['throw', 'Entrega el pollo']];
     if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 170 && P.face > 0)) return [['jump', 'Salta el hueco']];
     const ch = ents.chest;
-    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [['jump', 'Sube al toldo'], [dir(ch), 'Toca el cofre']];
+    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [['jump', 'Sube a la aplanadora'], [dir(ch), 'Toca el cofre']];
     if (ents.gunDrop) return [[dir(ents.gunDrop), 'Recoge la pistola']];
     const lo = ents.loose.find(l => !l.got && near(l, 160));
     if (lo) return [[dir(lo), 'Recoge el pollo']];
@@ -519,6 +522,8 @@
     drawDeco(camX - 300, camX + VW + 10);
     // autos estacionados detrás de Norman
     ents.cars.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY - 34 - im.height); });
+    // maquinaria de obra (plataformas)
+    ents.machines.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY + 4 - im.height); });
     // camión Noraves chocado, con las puertas abiertas
     const tr = ents.truck, tk = scene && scene.truckShake ? ((frame >> 1) % 2 ? 2 : -2) : 0;
     ctx.drawImage(IMG.camion, tr.x + tk, GY - 22 - IMG.camion.height);
