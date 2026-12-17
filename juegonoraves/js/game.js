@@ -146,6 +146,11 @@
   addEventListener('keydown', e => { const k = MAP[e.key]; if (!k) return; e.preventDefault(); if (!keys[k]) pressed[k] = true; keys[k] = true; });
   addEventListener('keyup', e => { const k = MAP[e.key]; if (k) keys[k] = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  // sin zoom ni desplazamiento al tocar la pantalla (doble toque, pellizco, menú de mantener presionado)
+  ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
+  let lastTouch = 0;
+  document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTouch < 350 && !e.target.closest('button')) e.preventDefault(); lastTouch = now; }, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('#howto')) e.preventDefault(); }, { passive: false });
   document.querySelectorAll('[data-k]').forEach(b => {
     const k = b.dataset.k;
     const on = e => { e.preventDefault(); if (!keys[k]) pressed[k] = true; keys[k] = true; b.classList.add('on'); };
@@ -909,7 +914,7 @@
     $('icoPollo').src = 'img/pollo.png';
     $('hiCustomer').src = 'img/vecina1.png'; $('hiStore').src = IMG.store.toDataURL();
     $('hiChest').src = IMG.chest.toDataURL(); $('hiThief').src = IMG.thief_walk0.toDataURL();
-    $('howKeys').innerHTML = chip('left', 'Izquierda') + chip('right', 'Derecha') + chip('jump', 'Saltar') + chip('throw', 'Lanzar pollo') + chip('ice', 'Congelar');
+    $('howKeys').innerHTML = chip('jump', 'Saltar') + chip('left', 'Izquierda') + chip('right', 'Derecha') + chip('throw', 'Lanzar pollo') + chip('ice', 'Congelar');
     $('loading').hidden = true; $('title').hidden = false;
     requestAnimationFrame(t => { last = t; loop(t); });
   });

@@ -10,7 +10,9 @@
   :root { --azul: #0d11b5; --noche: #060970; --amarillo: #ffd300; --naranja: #ffa700; --hielo: #8fd3ff; --tinta: #120f3d; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--noche); color: #fff; font-family: 'Pixelify Sans', system-ui, sans-serif; overflow: hidden;
-    user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; overscroll-behavior: none; }
+  body { position: fixed; inset: 0; }
+  button, .btn { touch-action: none; }
   body { display: grid; place-items: center; }
   #wrap { display: flex; flex-direction: column; align-items: stretch; }
   #stage { position: relative; width: 960px; height: 540px; box-shadow: 0 0 0 4px var(--tinta), 0 0 0 8px var(--azul); }
@@ -51,7 +53,7 @@
     border: 2px solid var(--tinta); font-weight: 700; box-shadow: 0 2px 0 rgba(0,0,0,.35); flex: none; }
   .chip i img { width: 1.3em; image-rendering: pixelated; }
   .k-jump i { background: var(--amarillo); } .k-throw i { background: var(--naranja); } .k-ice i { background: var(--hielo); }
-  .k-left i, .k-right i { background: #fff; border-radius: 6px; }
+  .k-left i, .k-right i, .k-jump i { background: #fff; border-radius: 6px; }
   .chip small { opacity: .75; font-size: .8em; }
   body.touch .chip small { display: none; }
 
@@ -69,6 +71,9 @@
   /* mando: debajo del juego; si la pantalla es baja, sobre las esquinas */
   #pad { display: flex; justify-content: space-between; align-items: center; padding: 14px 4px 4px; gap: 10px; }
   #pad .grp { display: flex; gap: 12px; align-items: flex-end; }
+  #pad .dpad { display: grid; grid-template-columns: auto auto; grid-template-areas: "up up" "left right"; gap: 6px 12px; justify-items: center; align-items: end; }
+  #pad .dpad .up { grid-area: up; } #pad .dpad .left { grid-area: left; } #pad .dpad .right { grid-area: right; }
+  #pad .acts .btn .face { width: 74px; height: 74px; }
   .btn { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; touch-action: none; }
   .btn .face { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; border: 3px solid var(--tinta);
     box-shadow: 0 5px 0 rgba(0,0,0,.45); font: 700 24px 'Pixelify Sans'; color: var(--tinta); transition: transform .05s; }
@@ -84,6 +89,8 @@
   #wrap.overlay #pad .grp { pointer-events: auto; }
   #wrap.overlay .btn .face { opacity: .85; width: 54px; height: 54px; font-size: 20px; }
   #wrap.overlay .btn.dir .face { width: 60px; }
+  #wrap.overlay #pad .acts .btn .face { width: 64px; height: 64px; }
+  #wrap.overlay #pad .dpad { gap: 2px 10px; }
   #wrap.overlay .btn b { text-shadow: 1px 1px 0 var(--tinta); font-size: 11px; }
   #rotate { display: none; position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--amarillo); color: var(--tinta);
     font-weight: 700; padding: .5em 1em; box-shadow: 0 0 0 3px var(--tinta); z-index: 5; font-size: 15px; white-space: nowrap; }
@@ -134,14 +141,14 @@
 </div>
 
 <div id="pad">
-  <div class="grp">
-    <div class="btn dir" data-k="left"><div class="face">◀</div><b>Izquierda</b><small>tecla ←</small></div>
-    <div class="btn dir" data-k="right"><div class="face">▶</div><b>Derecha</b><small>tecla →</small></div>
+  <div class="grp dpad">
+    <div class="btn dir up" data-k="jump"><div class="face">▲</div><b>Saltar</b><small>Espacio</small></div>
+    <div class="btn dir left" data-k="left"><div class="face">◀</div><b>Izquierda</b><small>←</small></div>
+    <div class="btn dir right" data-k="right"><div class="face">▶</div><b>Derecha</b><small>→</small></div>
   </div>
-  <div class="grp">
+  <div class="grp acts">
     <div class="btn ice locked" data-k="ice" id="btnIce"><div class="face">❄</div><b>Congelar</b><small>tecla C</small></div>
     <div class="btn throw" data-k="throw"><div class="face"><img id="icoPollo" alt=""></div><b>Pollo</b><small>tecla X</small></div>
-    <div class="btn jump" data-k="jump"><div class="face">▲</div><b>Saltar</b><small>Espacio</small></div>
   </div>
 </div>
 </div>
