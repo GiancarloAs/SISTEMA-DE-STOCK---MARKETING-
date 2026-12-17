@@ -173,7 +173,7 @@
     ents = {
       customers: [
         { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
-        { x: 62 * T, y: GY, k: 2 }, { x: 71 * T + 32, y: 10 * T, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
+        { x: 71 * T + 32, y: 10 * T, k: 2 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 }]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: 'walk', t: 0, frz: 0 })),
       motos: [],
@@ -202,7 +202,7 @@
   let shots = [], parts = [], camX = 0, frame = 0, mode = 'title', scene = null, shake = 0, msg = null;
 
   function resetPlayer() {
-    Object.assign(P, { x: 190, y: GY, vx: 0, vy: 0, face: 1, inv: 0, hearts: 3, gun: false, del: 0, eggs: 0, score: 0, safeX: 190, act: 0 });
+    Object.assign(P, { x: 190, y: GY, vx: 0, vy: 0, face: 1, inv: 0, hearts: 3, gun: false, del: 0, eggs: 0, score: 0, safeX: 190, act: 0, hits: 0 });
     shots = []; parts = []; camX = 0;
   }
 
@@ -240,7 +240,7 @@
 
   function hurt(from) {
     if (P.inv > 0) return;
-    P.hearts--; P.inv = 110; P.vy = -6; P.vx = (P.x < from ? -1 : 1) * 4; shake = 10; SFX.hurt();
+    P.hearts--; P.hits = (P.hits || 0) + 1; P.inv = 110; P.vy = -6; P.vx = (P.x < from ? -1 : 1) * 4; shake = 10; SFX.hurt();
     pop(P.x, P.y - 80, '¡AUCH!', '#ef3b2c');
     if (P.gun) {                                         // se le cae la pistola
       P.gun = false;
@@ -264,7 +264,7 @@
     if (P.onG && !wasG) P.land = 8; else if (P.land > 0) P.land--;
     if (P.onG && !ents.gaps.some(([a, b]) => P.x > a * T - 30 && P.x < (b + 1) * T + 30)) P.safeX = P.x;
     if (P.x < 20) P.x = 20;
-    if (P.y > VH + 80) { P.hearts--; shake = 8; SFX.hurt(); if (P.hearts <= 0) return gameOver(); P.x = P.safeX; P.y = GY - 40; P.vy = 0; P.vx = 0; P.inv = 90; }
+    if (P.y > VH + 80) { P.hearts--; P.hits = (P.hits || 0) + 1; shake = 8; SFX.hurt(); if (P.hearts <= 0) return gameOver(); P.x = P.safeX; P.y = GY - 40; P.vy = 0; P.vx = 0; P.inv = 90; }
     if (P.inv > 0) P.inv--;
     if (P.act > 0) P.act--;
     P.anim += Math.abs(P.vx) * 0.075 + 0.02;
@@ -278,8 +278,9 @@
     if (take('ice')) {
       if (P.gun && P.act <= 0) {
         P.act = 18; P.actK = 'fire'; SFX.ice();
-        shots.push({ k: 'ice', x: P.x + P.face * 56, y: P.y - 40, vx: P.face * 7.5, vy: 0, g: 0, life: 46 });
-        burst(P.x + P.face * 56, P.y - 40, '#bff1ff', 5);
+        shots.push({ k: 'ice', x: P.x + P.face * 56, y: P.y - 40, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
+        parts.push({ k: 'ring', x: P.x + P.face * 56, y: P.y - 40, t: 0, life: 14 });
+        for (let i = 0; i < 6; i++) parts.push({ k: 'flake', x: P.x + P.face * 56, y: P.y - 40, vx: P.face * (1 + Math.random() * 2), vy: (Math.random() - 0.5) * 3, t: 0, life: 20 + Math.random() * 10 });
       } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre del toldo.', 2200);
     }
 
@@ -302,12 +303,13 @@
     // proyectiles
     shots.forEach(s => {
       s.vy += s.g; s.x += s.vx; s.y += s.vy; s.life--;
-      if (solid(tileAt(s.x, s.y))) { s.life = 0; burst(s.x, s.y, s.k === 'ice' ? '#bff1ff' : '#ffa700', 6); }
+      if (s.k === 'ice') { s.t++; if (s.t % 2 === 0) parts.push({ k: 'flake', x: s.x - s.vx * 2, y: s.y + (Math.random() - 0.5) * 10, vx: -s.vx * 0.05, vy: (Math.random() - 0.5) * 0.8, t: 0, life: 18 + Math.random() * 12 }); }
+      if (solid(tileAt(s.x, s.y))) { s.life = 0; if (s.k === 'ice') iceBlast(s.x, s.y, 0.6); else burst(s.x, s.y, '#ffa700', 6); }
       if (s.k === 'pack') {
         ents.customers.forEach(c => {
           if (!c.done && Math.abs(s.x - c.x) < 26 && s.y > c.y - 88 && s.y < c.y) {
             c.done = true; c.t = 0; s.life = 0; P.del++; P.score += 100; SFX.deliver();
-            pop(c.x, c.y - 120, ['¡GRACIAS NORMAN!', '¡FELIZ NAVIDAD!', '¡QUE RICO!', '¡JUSTO A TIEMPO!'][c.k], '#ffd300');
+            pop(c.x, c.y - 120, ['¡GRACIAS NORMAN!', '¡FELIZ NAVIDAD!', '¡QUE RICO!'][c.k], '#ffd300');
             burst(c.x, c.y - 50, '#ffd300', 14);
           }
         });
@@ -321,12 +323,12 @@
         ents.dogs.forEach(d => {
           if (d.st !== 'gone' && d.st !== 'flee' && hit(d, 28, 74)) {
             s.life = 0;
-            if (d.frz > 0) { d.st = 'gone'; SFX.shatter(); shatter(d.x, d.y - 24); P.score += 80; }
-            else { d.frz = 300; SFX.freeze(); burst(d.x, d.y - 24, '#bff1ff', 12); pop(d.x, d.y - 64, '¡CONGELADO!', '#bff1ff'); }
+            if (d.frz > 0) { d.st = 'gone'; SFX.shatter(); iceBlast(d.x, d.y - 40, 1.6); P.score += 80; }
+            else { d.frz = 300; SFX.freeze(); iceBlast(d.x, d.y - 40, 1); pop(d.x, d.y - 100, '¡CONGELADO!', '#bff1ff'); }
           }
         });
         ents.motos.forEach(m => {
-          if (hit(m, 50, 70)) { s.life = 0; m.frz = 360; SFX.freeze(); burst(m.x, m.y - 34, '#bff1ff', 16); pop(m.x, m.y - 90, '¡FRENADA EN SECO!', '#bff1ff'); }
+          if (hit(m, 50, 70)) { s.life = 0; m.frz = 360; SFX.freeze(); iceBlast(m.x, m.y - 34, 1.2); pop(m.x, m.y - 90, '¡FRENADA EN SECO!', '#bff1ff'); }
         });
       }
     });
@@ -434,9 +436,14 @@
   function pop(x, y, text, color) { parts.push({ k: 'text', x, y, text, color, t: 0, life: 70 }); }
   function burst(x, y, color, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 3; parts.push({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, color, t: 0, life: 24 + Math.random() * 16 }); } }
   function shatter(x, y) { parts.push({ k: 'img', img: 'ice_shatter', x, y, t: 0, life: 30 }); burst(x, y, '#bff1ff', 20); }
+  function iceBlast(x, y, k) {
+    parts.push({ k: 'ring', x, y, t: 0, life: 18, big: k });
+    for (let i = 0; i < 10 * k; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 4 * k; parts.push({ k: 'shard', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, ang: a, len: 6 + Math.random() * 8, t: 0, life: 26 + Math.random() * 14 }); }
+    for (let i = 0; i < 8 * k; i++) parts.push({ k: 'flake', x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.5, t: 0, life: 30 + Math.random() * 20 });
+  }
   function smoke(x, y) { parts.push({ k: 'smoke', x, y, vx: 0.3 + Math.random() * 0.4, vy: -0.6 - Math.random() * 0.4, r: 4 + Math.random() * 4, t: 0, life: 70 }); }
   function updateParts() {
-    parts.forEach(p => { p.t++; if (p.k === 'dot') { p.x += p.vx; p.y += p.vy; p.vy += 0.12; } if (p.k === 'smoke') { p.x += p.vx; p.y += p.vy; p.r += 0.12; } if (p.k === 'text') p.y -= 0.6; });
+    parts.forEach(p => { p.t++; if (p.k === 'dot' || p.k === 'shard') { p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.vx *= 0.97; } if (p.k === 'flake') { p.x += p.vx; p.y += p.vy; p.vy += 0.02; } if (p.k === 'smoke') { p.x += p.vx; p.y += p.vy; p.r += 0.12; } if (p.k === 'text') p.y -= 0.6; });
     parts = parts.filter(p => p.t < p.life);
   }
 
@@ -504,7 +511,7 @@
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
     // vecinos
     ents.customers.forEach(c => {
-      const im = IMG[['vecina1', 'vecino2', 'vecina1', 'vecino2'][c.k] + (c.done ? '_feliz' : '')];
+      const im = IMG[['vecina1', 'vecino2', 'vecina3'][c.k] + (c.done ? '_feliz' : '')];
       const jump = c.done && c.t < 70 ? -Math.round(Math.abs(Math.sin(c.t / 6)) * 12) : 0;
       const y = c.y - im.height + 2 + jump;
       if (c.x > P.x) { ctx.save(); ctx.translate(Math.round(c.x), 0); ctx.scale(-1, 1); ctx.drawImage(im, -Math.round(im.width / 2), y); ctx.restore(); }
@@ -512,11 +519,6 @@
       if (!c.done) draw('bubble', c.x - 24, c.y - im.height - 50 + Math.sin(frame / 14) * 3);
       else if (c.t < 90) for (let i = 0; i < 3; i++) { const a2 = c.t / 10 + i * 2.1; ctxText(ctx, '+', Math.round(c.x - 4 + Math.cos(a2) * 18), Math.round(c.y - im.height - 14 - (c.t % 30)), '#ff7b8c', 3); }
     });
-    // clienta feliz comiendo junto a la tienda
-    { const vx = ents.store.x + 210, near = Math.abs(P.x - vx) < 320 && (mode === 'play' || mode === 'win');
-      if (near && !ents.fan) { ents.fan = true; pop(vx + 30, GY - 120, '¡LLEGÓ NORMAN!', '#ffd300'); }
-      const v = IMG[near ? 'vecina3_feliz' : 'vecina3']; const hop = near ? -Math.round(Math.abs(Math.sin(frame / 7)) * 6) : ((frame >> 4) % 2 ? -1 : 0);
-      if (v) ctx.drawImage(v, vx, GY - v.height + 2 + hop); }
     // perros
     ents.dogs.forEach(d => {
       if (d.st === 'gone') return;
@@ -535,19 +537,38 @@
     // proyectiles
     shots.forEach(s => {
       if (s.k === 'pack') draw('pack', s.x - 18, s.y - 18);
-      else draw('ice_beam', s.vx > 0 ? s.x - 46 : s.x, s.y - 9, s.vx < 0);
+      else drawIceShot(s);
     });
     // Norman
-    if (mode === 'play' || mode === 'win') drawNorman();
+    if (mode === 'play' || (mode === 'win' && W && !W.inside)) drawNorman();
     else if (scene) scene.drawActors();
     // partículas
     parts.forEach(p => {
       if (p.k === 'dot') { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3); }
       else if (p.k === 'smoke') { ctx.fillStyle = `rgba(200,204,230,${0.5 * (1 - p.t / p.life)})`; circle(ctx, Math.round(p.x), Math.round(p.y), Math.round(p.r)); }
+      else if (p.k === 'ring') { const r = (p.big ? 10 : 6) + p.t * (p.big ? 3 : 2); ctx.strokeStyle = `rgba(191,241,255,${1 - p.t / p.life})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke(); }
+      else if (p.k === 'shard') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang + p.t * 0.2); ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = '#e8fbff'; ctx.fillRect(-p.len / 2, -1.5, p.len, 3); ctx.fillStyle = '#5bc0ff'; ctx.fillRect(-p.len / 2, 1, p.len, 1); ctx.restore(); }
+      else if (p.k === 'flake') { const al = 1 - p.t / p.life; ctx.fillStyle = `rgba(255,255,255,${al})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1); ctx.fillRect(Math.round(p.x), Math.round(p.y) - 1, 1, 3); }
       else if (p.k === 'img') { ctx.globalAlpha = 1 - p.t / p.life; drawAnchored(p.img, p.x, p.y + 26); ctx.globalAlpha = 1; }
       else if (p.k === 'text') { const w = p.text.length * 8; ctxText(ctx, p.text, Math.round(p.x - w / 2), Math.round(p.y), p.color, 2, '#120f3d'); }
     });
     ctx.restore();
+  }
+  // rayo de hielo: núcleo blanco, halo celeste, punta de cristal y copo que gira
+  function drawIceShot(s) {
+    const d = Math.sign(s.vx), x = Math.round(s.x), y = Math.round(s.y);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 5; i >= 1; i--) { ctx.fillStyle = `rgba(90,190,255,${0.08 * (6 - i)})`; ctx.fillRect(x - d * (8 + i * 9), y - 2 - i, 10, 4 + i * 2); }
+    ctx.restore();
+    const L = 34;
+    const px = (dx, dy, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(d > 0 ? x + dx - w : x - dx, y + dy, w, h); };
+    px(-L + 34, -5, 30, 10, 'rgba(120,210,255,0.55)');
+    px(4, -3, L, 6, '#8fe0ff');
+    px(6, -1, L - 4, 3, '#ffffff');
+    for (let i = 0; i < 7; i++) px(8 + i, -6 + i, 2, 12 - i * 2, i < 3 ? '#e8fbff' : '#bff1ff');   // punta
+    const a = s.t * 0.35, cx = x + d * 12;
+    ctx.fillStyle = '#ffffff';
+    for (let k = 0; k < 3; k++) { const ang = a + k * Math.PI / 3; for (let r = -6; r <= 6; r += 2) ctx.fillRect(Math.round(cx + Math.cos(ang) * r) - 1, Math.round(y + Math.sin(ang) * r) - 1, 2, 2); }
   }
   function frozen(im, x, y, flip, t, w, h) {
     const c = IMG[im + (flip ? '_L' : '')]; const ox = Math.round(x - c.width / 2), oy = Math.round(y - c.height);
@@ -606,7 +627,7 @@
     const im = normanFrame(); const flip = P.face < 0; const c = IMG[im];
     draw('bag', P.x - (flip ? -6 : 34), P.y - 50, flip);
     draw(im, P.x - c.width / 2, P.y - c.height + 2, flip);
-    if (im === 'arma_gshoot' && P.act > 12) draw('ice_burst', flip ? P.x - c.width / 2 - 40 : P.x + c.width / 2 - 6, P.y - 50, flip);
+
   }
 
   /* ---------- HUD estilo arcade: Norman a la izquierda, etapa al centro, rateros a la derecha ---------- */
@@ -739,13 +760,90 @@
   function resume() { $('howto').hidden = true; mode = 'play'; document.body.classList.add('playing'); }
   $('go').addEventListener('click', resume);
   $('help').addEventListener('click', () => { if (mode === 'play') showHowto(); });
+  /* ---------- VICTORIA: Norman entra a la tienda, fuegos artificiales, confeti y ¡GANASTE! ---------- */
+  let W = null;
   function finishLevel() {
-    mode = 'win'; document.body.classList.remove('playing'); SFX.deliver(); hideDialog();
-    $('endTitle').textContent = '¡Pedidos entregados en Av. Larco!';
-    $('endText').textContent = `Entregaste ${P.del} de 4 pedidos y juntaste ${P.eggs} huevos dorados. Puntaje: ${P.score}. Siguiente parada: Chan Chan.`;
-    $('end').hidden = false;
+    mode = 'win'; document.body.classList.remove('playing'); hideDialog(); $('prompt').hidden = true;
+    const stars = 1 + (P.eggs >= 8 ? 1 : 0) + (!P.hits ? 1 : 0);
+    W = { t: 0, door: ents.store.x + 72, stars, fx: [], inside: false };
+    [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.18, 'square', 0.06), i * 110));
     try { const b = +localStorage.getItem('norman_best') || 0; if (P.score > b) localStorage.setItem('norman_best', P.score); } catch (e) { /* sin almacenamiento */ }
   }
+  function showEndPanel() {
+    $('endTitle').textContent = '¡Pedidos entregados en Av. Larco!';
+    $('endText').textContent = `Entregaste los ${P.del} pedidos, juntaste ${P.eggs} huevos dorados y sumaste ${P.score} puntos. Siguiente parada: Chan Chan.`;
+    $('end').hidden = false;
+  }
+  function updateWin() {
+    W.t++;
+    const t = W.t;
+    camX += (Math.max(0, Math.min(COLS * T - VW, W.door - VW / 2)) - camX) * 0.08;
+    if (!W.inside) {
+      const dx = W.door - P.x; P.face = Math.sign(dx) || 1; P.vx = Math.abs(dx) > 3 ? Math.sign(dx) * 2.4 : 0; P.x += P.vx; P.anim += 0.18; P.onG = true; P.act = 0;
+      if (Math.abs(dx) <= 3 && t > 20) { W.inside = true; W.inT = t; SFX.chest(); }
+    }
+    if (t === 95) { SFX.deliver(); }
+    if (t > 90 && t < 230 && t % 16 === 0) firework(120 + Math.random() * (VW - 240), 90 + Math.random() * 140);
+    if (t > 90 && t < 190) for (let i = 0; i < 4; i++) W.fx.push({ k: 'conf', x: Math.random() * VW, y: -10, vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 2, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3, c: ['#ffd300', '#0d11b5', '#ffffff', '#ffa700'][i], t: 0, life: 260 });
+    [150, 175, 200].forEach((st, i) => { if (t === st && i < W.stars) beep(880 + i * 220, 1320 + i * 220, 0.15, 'triangle', 0.07); });
+    W.fx.forEach(f => { f.t++; f.x += f.vx; f.y += f.vy; if (f.k === 'conf') { f.a += f.va; f.vx += Math.sin(f.t / 9) * 0.05; } else { f.vy += 0.05; f.vx *= 0.98; } });
+    W.fx = W.fx.filter(f => f.t < f.life && f.y < VH + 20);
+    if (t === 250) showEndPanel();
+    if (t > 100 && t < 250 && (take('ok') || take('jump') || tapped)) { tapped = false; W.t = 249; }
+  }
+  function firework(x, y) {
+    const c = ['#ffd300', '#ffffff', '#ffa700', '#8fd3ff', '#ef3b2c'][Math.floor(Math.random() * 5)];
+    for (let i = 0; i < 36; i++) { const a = i / 36 * 6.28, v = 2.5 + Math.random() * 1.5; W.fx.push({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c, t: 0, life: 50 + Math.random() * 20 }); }
+    beep(200, 80, 0.25, 'sawtooth', 0.03);
+  }
+  function starShape(cx, cy, r, fill) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+    ctx.closePath(); ctx.lineWidth = 5; ctx.strokeStyle = '#120f3d'; ctx.stroke(); ctx.fillStyle = fill; ctx.fill();
+  }
+  function drawWin() {
+    const t = W.t;
+    // Norman sale saludando de la tienda
+    if (W.inside) {
+      const k = t - W.inT;
+      ctx.save(); ctx.translate(-Math.round(camX), 0);
+      if (k < 24) { ctx.globalAlpha = 1 - k / 24; drawNorman(); }
+      else if (t > 100) { const c = IMG.norman_idle, hop = Math.round(Math.abs(Math.sin(t / 8)) * 14); ctx.globalAlpha = Math.min(1, (t - 100) / 15); ctx.drawImage(c, Math.round(W.door - c.width / 2), GY - c.height + 2 - hop); }
+      // el letrero de la tienda parpadea
+      if (t > 60 && t < 240 && (t >> 3) % 2) { ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff3a0'; ctx.fillRect(2288 + 176, 247, 304, 37); }
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    // fuegos artificiales y confeti
+    W.fx.forEach(f => {
+      if (f.k === 'spark') { ctx.globalAlpha = 1 - f.t / f.life; ctx.fillStyle = f.c; ctx.fillRect(Math.round(f.x), Math.round(f.y), 3, 3); }
+      else { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a); ctx.fillStyle = f.c; ctx.fillRect(-4, -2, 8, 4); ctx.restore(); }
+    });
+    ctx.globalAlpha = 1;
+    if (t < 105) return;
+    // ¡GANASTE! letra por letra con rebote
+    ctx.fillStyle = 'rgba(6,9,112,0.35)'; ctx.fillRect(0, 120, VW, 210);
+    const word = '¡GANASTE!', size = 92; ctx.font = `700 ${size}px "Pixelify Sans", sans-serif`; ctx.textBaseline = 'alphabetic';
+    const widths = [...word].map(ch => ctx.measureText(ch).width), total = widths.reduce((a, b) => a + b, 0);
+    let x = VW / 2 - total / 2;
+    [...word].forEach((ch, i) => {
+      const lt = t - 105 - i * 5; if (lt < 0) { x += widths[i]; return; }
+      const p = Math.min(1, lt / 22); const bounce = 1 - Math.abs(Math.cos(p * Math.PI * 1.5)) * (1 - p);
+      const y = -60 + (230 - -60) * bounce + Math.sin((t + i * 7) / 9) * (p >= 1 ? 3 : 0);
+      ctx.lineJoin = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = '#120f3d'; ctx.strokeText(ch, x, y);
+      ctx.fillStyle = '#0d11b5'; ctx.fillText(ch, x + 5, y + 6);
+      ctx.fillStyle = '#ffd300'; ctx.fillText(ch, x, y);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(x + 4, y - size * 0.62, widths[i] * 0.5, 4);
+      x += widths[i];
+    });
+    if (t > 140) hudText('Todos los pedidos llegaron a tiempo', VW / 2, 252, 22, '#ffffff', 'center');
+    // estrellas
+    [0, 1, 2].forEach(i => {
+      const st = 150 + i * 25; if (t < st) return;
+      const k = Math.min(1, (t - st) / 10), sc = k < 1 ? 1.6 - 0.6 * k : 1 + Math.sin(t / 10 + i) * 0.04;
+      starShape(VW / 2 - 70 + i * 70, 305, 24 * sc, i < W.stars ? '#ffd300' : '#5d6380');
+    });
+  }
+
   function gameOver() {
     mode = 'over'; document.body.classList.remove('playing'); hideDialog();
     $('endTitle').textContent = 'Los rateros te ganaron esta vez';
@@ -754,7 +852,7 @@
   }
   $('play').addEventListener('click', () => { beep(1, 1, 0.01); startIntro(); });
   $('skip').addEventListener('click', () => { if (mode === 'intro') startPlay(); });
-  $('again').addEventListener('click', () => { $('end').hidden = true; buildLevel(); resetPlayer(); P.x = 190; P.y = GY; resume(); });
+  $('again').addEventListener('click', () => { $('end').hidden = true; W = null; buildLevel(); resetPlayer(); P.x = 190; P.y = GY; resume(); });
 
   /* ================= BUCLE ================= */
   function drawTitle() {
@@ -773,11 +871,12 @@
       if (mode === 'intro') { scene.update(); if (scene.done) startPlay(); }
       else if (mode === 'howto') { if (take('ok')) resume(); }
       else if (mode === 'play') updatePlay();
+      else if (mode === 'win' && W) updateWin();
       updateParts();
       for (const k in pressed) if (mode !== 'intro') pressed[k] = false;
     }
     if (mode === 'title') drawTitle();
-    else { drawWorld(); if (mode !== 'intro') drawHUD(); }
+    else { drawWorld(); if (mode !== 'intro') drawHUD(); if (mode === 'win' && W) drawWin(); }
     $('btnIce').classList.toggle('locked', !P.gun);
     updateHint();
     requestAnimationFrame(loop);
