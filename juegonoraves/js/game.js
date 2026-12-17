@@ -4,7 +4,7 @@
   const { PB, toCanvas, flipCanvas, ctxText } = window.PX;
   const S = window.SPR;
 
-  const VW = 960, VH = 540, T = 32, GROUND = 13, ROWS = 17;          // fichas de 32 px (arte 16 px a escala 2)
+  const VW = 960, VH = 540, T = 32, GROUND = 14, ROWS = 17, OFF = 36;          // fichas de 32 px (arte 16 px a escala 2)
   const GY = GROUND * T;                                // y del piso
   const cv = document.getElementById('game');
   const ctx = cv.getContext('2d');
@@ -19,7 +19,8 @@
   const pb2 = (pb, k) => up(toCanvas(pb), k || 2);
   function both(name, cnv) { IMG[name] = cnv; IMG[name + '_L'] = flipCanvas(cnv); }
 
-  const FILES = { fachadas: 'img/larco-fachadas.png', suelo: 'img/larco-suelo.png' };
+  const FILES = { fachadas: 'img/larco-fachadas.webp', suelo: 'img/larco-suelo.webp', cielo: 'img/larco-cielo.webp', camion: 'img/camion.png',
+    auto_blanco: 'img/auto_blanco.png', auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png' };
   function loadPNGs() {
     const keys = Object.keys(window.ASSETS);
     const files = Object.keys(FILES).map(k => new Promise(res => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = res; im.src = FILES[k]; }));
@@ -125,27 +126,28 @@
     const plat = (c, r, n, kind) => { for (let i = 0; i < n; i++) grid[r][c + i] = kind || 2; };
     const crate = (c, r) => { grid[r][c] = 3; };
     ground(0, 39); ground(43, 64); ground(67, COLS - 1);
-    plat(25, 10, 4, 4);          // toldo con el cofre
-    plat(32, 9, 3, 5);
-    plat(45, 9, 4, 2);          // balcón con vecina
-    plat(57, 10, 3, 4);
-    plat(70, 10, 3, 5);
-    crate(52, 12); crate(53, 12); crate(53, 11); crate(36, 12);
+    plat(25, 11, 4, 4);          // toldo con el cofre
+    plat(32, 10, 3, 5);
+    plat(45, 10, 4, 2);          // balcón con vecina
+    plat(57, 11, 3, 4);
+    plat(70, 11, 3, 5);
+    crate(52, 13); crate(53, 13); crate(53, 12); crate(36, 13);
     ents = {
       customers: [
-        { x: 22 * T + 16, y: GY, k: 0 }, { x: 46 * T + 32, y: 9 * T, k: 1 },
+        { x: 22 * T + 16, y: GY, k: 0 }, { x: 46 * T + 32, y: 10 * T, k: 1 },
         { x: 61 * T, y: GY, k: 2 }, { x: 74 * T, y: GY, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 29 * T, max: 38 * T - 20 }, { x: 58 * T, min: 54 * T + 10, max: 64 * T }, { x: 78 * T, min: 76 * T, max: 81 * T }]
         .map(d => Object.assign(d, { y: GY, vx: -1.1, st: 'walk', t: 0, frz: 0 })),
       motos: [],
       motoTriggered: false,
       eggs: [[17.5, 7], [18.5, 6.5], [19.5, 7], [26, 4], [27, 4], [33, 3.5], [41, 5], [42, 5.5], [46.5, 3.4], [55, 5], [58, 4], [66, 6], [71, 4.2], [72, 4.2]]
-        .map(([c, r]) => ({ x: c * T, y: (r + 4) * T, got: false })),
-      chest: { x: 26 * T + 16, y: 10 * T, open: false },
-      loose: [[200 + 330, GY], [200 - 110, GY], [35 * T, GY], [50 * T, 9 * T], [62 * T, GY], [72 * T, 10 * T]].map(([x, y]) => ({ x, y, got: false })),
+        .map(([c, r]) => ({ x: c * T, y: (r + 5) * T, got: false })),
+      chest: { x: 26 * T + 16, y: 11 * T, open: false },
+      loose: [[330, GY], [560, GY], [35 * T, GY], [50 * T, 10 * T], [62 * T, GY], [72 * T, 11 * T]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
-      store: { x: 2384 - 72, w: 150 },
-      truck: { x: 200, y: GY },
+      store: { x: 2506 - 72, w: 150 },
+      truck: { x: -40, y: GY },
+      cars: [['auto_blanco', 560], ['auto_gris', 840], ['moto', 1130], ['auto_rojo', 1420], ['auto_viejo', 1760], ['auto_negro', 2090]],
       gaps: [[40, 42], [65, 66]]
     };
   }
@@ -162,7 +164,7 @@
   let shots = [], parts = [], camX = 0, frame = 0, mode = 'title', scene = null, shake = 0, msg = null;
 
   function resetPlayer() {
-    Object.assign(P, { x: 300, y: GY, vx: 0, vy: 0, face: 1, inv: 0, hearts: 3, gun: false, del: 0, eggs: 0, score: 0, safeX: 300, act: 0 });
+    Object.assign(P, { x: 190, y: GY, vx: 0, vy: 0, face: 1, inv: 0, hearts: 3, gun: false, del: 0, eggs: 0, score: 0, safeX: 190, act: 0 });
     shots = []; parts = []; camX = 0;
   }
 
@@ -404,35 +406,53 @@
   function drawAnchored(img, x, y, flip) { const c = IMG[img]; if (!c) return; draw(img, x - c.width / 2, y - c.height, flip); }
 
   function drawWorld() {
-    ctx.drawImage(IMG.sky, 0, 0);
+    // cielo lejano (se mueve lento)
+    const cw = IMG.cielo.width, cx0 = -Math.round(camX * 0.15) % cw;
+    ctx.drawImage(IMG.cielo, cx0, -20); ctx.drawImage(IMG.cielo, cx0 + cw, -20);
     ctx.save();
     ctx.translate(-Math.round(camX) + (shake ? (Math.random() * shake - shake / 2) | 0 : 0), 0);
     if (shake) shake--;
-    // fachadas de la Av. Larco (ilustración) apoyadas en la vereda
-    if (IMG.fachadas) ctx.drawImage(IMG.fachadas, 0, GY - IMG.fachadas.height + 2);
-    // camión, tienda
-    const tr = ents.truck;
-    draw(scene && scene.doorOpen ? 'truckOpen' : 'truck', tr.x + (scene && scene.truckShake ? ((frame >> 1) % 2 ? 2 : -2) : 0), tr.y - IMG.truck.height + 6);
-    if (mode === 'play' && frame % 9 === 0) smoke(tr.x + 286, GY - 30);
-    poste(tr.x + 306, tr.y);
-    // jabas regadas por el choque
-    draw('jabaS', tr.x - 40, GY - 36); draw('jabaS', tr.x - 74, GY - 36); draw('jabaS', tr.x - 58, GY - 70);
+    // fachadas de la Av. Larco
+    ctx.drawImage(IMG.fachadas, 0, -OFF);
+    // vereda, estacionamiento y pista (repetible)
+    const sw = IMG.suelo.width, sy = Math.round(405 - OFF);
+    for (let x = Math.floor(camX / sw) * sw; x < camX + VW + sw; x += sw) {
+      ctx.drawImage(IMG.suelo, x, sy);
+      ctx.drawImage(IMG.suelo, 0, IMG.suelo.height - 2, sw, 2, x, sy + IMG.suelo.height - 1, sw, VH);
+    }
+    // autos estacionados detrás de Norman
+    ents.cars.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY - 34 - im.height); });
+    // camión Noraves chocado, con las puertas abiertas
+    const tr = ents.truck, tk = scene && scene.truckShake ? ((frame >> 1) % 2 ? 2 : -2) : 0;
+    ctx.drawImage(IMG.camion, tr.x + tk, GY - 22 - IMG.camion.height);
     // fichas
     const c0 = Math.max(0, Math.floor(camX / T)), c1 = Math.min(COLS - 1, c0 + 31);
     for (let r = 0; r < ROWS; r++) for (let c = c0; c <= c1; c++) {
       const v = grid[r][c]; if (!v) continue;
       const x = c * T, y = r * T;
-      if (v === 1) { if (r === GROUND) { const sx = x % 368; ctx.drawImage(IMG.suelo, sx, 0, T, IMG.suelo.height, x, y, T, IMG.suelo.height); } }
+      if (v === 1) { /* el suelo es la capa ilustrada */ }
       else if (v === 2) ctx.drawImage(IMG.t_balcon, x, y);
       else if (v === 3) ctx.drawImage(IMG.t_caja, x, y);
       else if (v === 4) ctx.drawImage(IMG.t_toldoB, x, y);
       else if (v === 5) ctx.drawImage(IMG.t_toldoA, x, y);
     }
+    // parantes: los toldos y balcones son puestos de la calle apoyados en el suelo
+    for (let r = 0; r < GROUND; r++) for (let c = c0; c <= c1; c++) {
+      const v = grid[r][c]; if (!oneway(v)) continue;
+      const left = c === 0 || !oneway(grid[r][c - 1]), right = c === COLS - 1 || !oneway(grid[r][c + 1]);
+      const y0 = r * T + 10;
+      [[left, c * T + 3], [right, c * T + T - 7]].forEach(([on, px]) => {
+        if (!on) return;
+        ctx.fillStyle = '#120f3d'; ctx.fillRect(px - 1, y0, 6, GY - y0 + 2);
+        ctx.fillStyle = '#8d93a8'; ctx.fillRect(px, y0, 4, GY - y0); ctx.fillStyle = '#5d6380'; ctx.fillRect(px + 3, y0, 1, GY - y0);
+        ctx.fillStyle = '#120f3d'; ctx.fillRect(px - 3, GY - 2, 10, 3);
+      });
+    }
     // zanjas con barrera de obra
     ents.gaps.forEach(([a, b]) => {
       const x0 = a * T, w = (b - a + 1) * T;
       const layers = ['#6b4a2e', '#563a23', '#43301d', '#33241a', '#241a14', '#17110e'];
-      layers.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x0, GY + 2 + i * 22, w, VH); });
+      layers.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(x0, GY + 2 + i * 15, w, VH); });
       ctx.fillStyle = '#8a6a48'; for (let i = 0; i < w; i += 6) ctx.fillRect(x0 + i, GY + 2 + ((i * 7) % 5), 3, 2);
       ctx.fillStyle = '#120f3d'; ctx.fillRect(x0 - 2, GY, 2, VH); ctx.fillRect(x0 + w, GY, 2, VH);
       barrier(x0 - 4, GY); barrier(x0 + w - 22, GY);
@@ -570,10 +590,10 @@
         if (!N.chute && s.t > 34) { N.chute = true; N.vy = -1; SFX.chest(); N.img = 'norman_n2'; }
         if (N.y >= GY) { N.y = GY; N.chute = false; burst(N.x, GY - 4, '#ffffff', 10); return true; }
       } },
-      { run: s => { N.img = 'norman_n' + ((s.t >> 2) % 8); N.flip = N.x > 232; N.x += N.x < 232 ? 1.6 : -1.6; if (Math.abs(N.x - 232) < 1.7) return true; } },
+      { run: s => { N.img = 'norman_n' + ((s.t >> 2) % 8); N.flip = N.x > 150; N.x += N.x < 150 ? 1.6 : -1.6; if (Math.abs(N.x - 150) < 1.7) return true; } },
       { run: s => { if (s.t === 1) { sc.doorOpen = true; SFX.stomp(); } N.img = 'norman_n2'; N.flip = true; if (s.t > 20) N.alpha = Math.max(0, 1 - (s.t - 20) / 18); if (s.t > 42) { N.show = false; sc.doorOpen = false; return true; } } },
-      { run: s => { sc.truckShake = true; if (s.t % 5 === 0) burst(ents.truck.x + 20 + Math.random() * 240, GY - 40 - Math.random() * 90, ['#ffd300', '#ffffff', '#ffa700'][s.t % 3], 3); if (s.t > 70) { sc.truckShake = false; return true; } } },
-      { run: s => { if (s.t === 1) { sc.doorOpen = true; N.show = true; N.alpha = 1; N.img = 'norman_idle'; N.x = 236; N.flip = false; burst(236, GY - 40, '#ffd300', 26); SFX.deliver(); } if (s.t > 30) { sc.doorOpen = false; return true; } } },
+      { run: s => { sc.truckShake = true; if (s.t % 5 === 0) burst(ents.truck.x + 40 + Math.random() * 150, GY - 40 - Math.random() * 90, ['#ffd300', '#ffffff', '#ffa700'][s.t % 3], 3); if (s.t > 70) { sc.truckShake = false; return true; } } },
+      { run: s => { if (s.t === 1) { sc.doorOpen = true; N.show = true; N.alpha = 1; N.img = 'norman_idle'; N.x = 160; N.flip = false; burst(160, GY - 40, '#ffd300', 26); SFX.deliver(); } if (s.t > 30) { sc.doorOpen = false; return true; } } },
       { say: ['Norman', 'Uniforme puesto y bolsa mágica de Noraves lista. Esta bolsa nunca se vacía.'] },
       { say: [null, 'Entrega 3 pedidos y llega a la tienda Noraves de Av. Larco. Hay un cofre en un toldo con algo especial.'] },
     ];
@@ -584,7 +604,7 @@
         if (!sc.waiting) { sc.waiting = true; dialog(st.say[0], st.say[1], true); }
         if (take('ok') || take('jump') || take('throw') || tapped) { tapped = false; sc.waiting = false; hideDialog(); sc.step++; sc.t = 0; }
       } else if (st.run(sc)) { sc.step++; sc.t = 0; }
-      if (frame % 6 === 0) smoke(ents.truck.x + 286, GY - 30);
+      if (frame % 6 === 0) smoke(ents.truck.x + 30, GY - 100);
     };
     sc.drawActors = () => {
       // trineo
@@ -627,7 +647,7 @@
   }
   function startPlay() {
     scene = null; hideDialog(); $('skip').hidden = true;
-    P.x = 236; P.y = GY; P.face = 1;
+    P.x = 190; P.y = GY; P.face = 1;
     showHowto();
   }
   function showHowto() {
@@ -652,14 +672,14 @@
   }
   $('play').addEventListener('click', () => { beep(1, 1, 0.01); startIntro(); });
   $('skip').addEventListener('click', () => { if (mode === 'intro') startPlay(); });
-  $('again').addEventListener('click', () => { $('end').hidden = true; buildLevel(); resetPlayer(); P.x = 236; P.y = GY; resume(); });
+  $('again').addEventListener('click', () => { $('end').hidden = true; buildLevel(); resetPlayer(); P.x = 190; P.y = GY; resume(); });
 
   /* ================= BUCLE ================= */
   function drawTitle() {
-    ctx.drawImage(IMG.sky, 0, 0);
+    ctx.drawImage(IMG.cielo, 0, -20);
     const ox = -Math.round((frame * 0.5) % (IMG.fachadas.width - VW));
-    ctx.drawImage(IMG.fachadas, ox, GY - IMG.fachadas.height + 2);
-    for (let x = 0; x < VW; x += 368) ctx.drawImage(IMG.suelo, x, GY);
+    ctx.drawImage(IMG.fachadas, ox, -OFF);
+    for (let x = 0; x < VW; x += IMG.suelo.width) ctx.drawImage(IMG.suelo, x, 405 - OFF);
     const c = IMG.norman_w2; ctx.drawImage(c, 700 - c.width / 2, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
     const sx = (frame * 2.4) % (VW + 400) - 300; draw((frame >> 3) % 2 ? 'sleigh1' : 'sleigh0', sx, 40 + Math.sin(frame / 14) * 6);
   }
