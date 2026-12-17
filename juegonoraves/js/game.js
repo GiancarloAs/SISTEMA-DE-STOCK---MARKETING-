@@ -4,7 +4,7 @@
   const { PB, toCanvas, flipCanvas, ctxText } = window.PX;
   const S = window.SPR;
 
-  const VW = 960, VH = 540, T = 32, GROUND = 14, ROWS = 17, OFF = 36;          // fichas de 32 px (arte 16 px a escala 2)
+  const VW = 960, VH = 540, T = 32, GROUND = 14, ROWS = 17, OFF = 27;          // fichas de 32 px (arte 16 px a escala 2)
   const GY = GROUND * T;                                // y del piso
   const cv = document.getElementById('game');
   const ctx = cv.getContext('2d');
@@ -19,7 +19,9 @@
   const pb2 = (pb, k) => up(toCanvas(pb), k || 2);
   function both(name, cnv) { IMG[name] = cnv; IMG[name + '_L'] = flipCanvas(cnv); }
 
-  const FILES = { fachadas: 'img/larco-fachadas.webp', suelo: 'img/larco-suelo.webp', cielo: 'img/larco-cielo.webp', camion: 'img/camion.png',
+  const FILES = { fachadas: 'img/larco-fachadas.webp', sueloArriba: 'img/suelo-arriba.webp', sueloPista: 'img/suelo-pista.webp', sueloAbajo: 'img/suelo-abajo.webp', cielo: 'img/larco-cielo.webp', camion: 'img/camion.png',
+    'deco-arbol-vereda': 'img/deco-arbol-vereda.png', 'deco-jardinera': 'img/deco-jardinera.png', 'deco-rejilla': 'img/deco-rejilla.png',
+    'deco-rejilla-borde': 'img/deco-rejilla-borde.png', 'deco-cruce': 'img/deco-cruce.png', 'deco-mancha': 'img/deco-mancha.png',
     auto_blanco: 'img/auto_blanco.png', auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png',
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
@@ -84,6 +86,36 @@
       }
     });
     c.fillStyle = '#7a4a24'; c.fillRect(tx - 3, ty - 2, 10, 6);
+  }
+
+  /* ================= SUELO POR CAPAS ================= */
+  // tres bandas que se repiten sin cortes + líneas de carril + piezas de detalle en su propia capa
+  const SUELO_Y = 405 - 27;            // borde superior de la vereda de arriba (pantalla)
+  function drawGround(x0, x1) {
+    let y = SUELO_Y;
+    for (const k of ['sueloArriba', 'sueloPista', 'sueloAbajo']) {
+      const im = IMG[k]; if (!im) continue;
+      for (let x = Math.floor(x0 / im.width) * im.width; x < x1; x += im.width) ctx.drawImage(im, x, y);
+      if (k === 'sueloPista') {
+        const ly = y + 28;
+        for (let x = Math.floor(x0 / 435) * 435; x < x1; x += 435) { ctx.fillStyle = '#ecebe2'; ctx.fillRect(x + 40, ly, 169, 3); ctx.fillStyle = '#b9b8ae'; ctx.fillRect(x + 40, ly + 3, 169, 1); }
+      }
+      y += im.height;
+    }
+    ctx.fillStyle = '#8f8a7c'; ctx.fillRect(x0, y, x1 - x0, VH - y + 2);
+  }
+  // [pieza, x en el mundo, banda (0 arriba, 1 pista, 2 abajo), desplazamiento dentro de la banda]
+  const DECO = [
+    ['deco-arbol-vereda', 380, 0, 0], ['deco-arbol-vereda', 1180, 0, 0], ['deco-arbol-vereda', 1900, 0, 0],
+    ['deco-rejilla', 640, 0, 17], ['deco-rejilla', 1060, 0, 17], ['deco-rejilla', 1660, 0, 17], ['deco-rejilla', 2260, 0, 17],
+    ['deco-mancha', 900, 0, 15], ['deco-mancha', 2040, 0, 15],
+    ['deco-cruce', 2200, 1, 3],
+    ['deco-jardinera', 520, 2, 5], ['deco-jardinera', 1520, 2, 5], ['deco-jardinera', 2420, 2, 5],
+    ['deco-rejilla-borde', 1010, 2, 8], ['deco-rejilla-borde', 1800, 2, 8]
+  ];
+  function drawDeco(x0, x1) {
+    const bandY = [SUELO_Y, SUELO_Y + 45, SUELO_Y + 124];
+    DECO.forEach(([k, x, b, dy]) => { const im = IMG[k]; if (im && x + im.width > x0 && x < x1) ctx.drawImage(im, x, bandY[b] + dy); });
   }
 
   /* ================= SONIDO ================= */
@@ -419,12 +451,9 @@
     if (shake) shake--;
     // fachadas de la Av. Larco
     ctx.drawImage(IMG.fachadas, 0, -OFF);
-    // vereda, estacionamiento y pista (repetible)
-    const sw = IMG.suelo.width, sy = Math.round(405 - OFF);
-    for (let x = Math.floor(camX / sw) * sw; x < camX + VW + sw; x += sw) {
-      ctx.drawImage(IMG.suelo, x, sy);
-      ctx.drawImage(IMG.suelo, 0, IMG.suelo.height - 2, sw, 2, x, sy + IMG.suelo.height - 1, sw, VH);
-    }
+    // suelo infinito y sus detalles en otra capa
+    drawGround(camX - 10, camX + VW + 10);
+    drawDeco(camX - 300, camX + VW + 10);
     // autos estacionados detrás de Norman
     ents.cars.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY - 34 - im.height); });
     // camión Noraves chocado, con las puertas abiertas
@@ -694,7 +723,7 @@
     ctx.drawImage(IMG.cielo, 0, -20);
     const ox = -Math.round((frame * 0.5) % (IMG.fachadas.width - VW));
     ctx.drawImage(IMG.fachadas, ox, -OFF);
-    for (let x = 0; x < VW; x += IMG.suelo.width) ctx.drawImage(IMG.suelo, x, 405 - OFF);
+    drawGround(0, VW);
     const c = IMG.norman_w2; ctx.drawImage(c, 700 - c.width / 2, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
     const sx = (frame * 2.4) % (VW + 400) - 300; draw((frame >> 3) % 2 ? 'sleigh1' : 'sleigh0', sx, 40 + Math.sin(frame / 14) * 6);
   }
