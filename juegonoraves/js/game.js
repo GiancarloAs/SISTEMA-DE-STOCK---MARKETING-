@@ -22,7 +22,7 @@
   const FILES = { fachadas: 'img/larco-fachadas.webp', sueloArriba: 'img/suelo-arriba.webp', sueloPista: 'img/suelo-pista.webp', sueloAbajo: 'img/suelo-abajo.webp', cielo: 'img/larco-cielo.webp', camion: 'img/camion.png',
     'deco-arbol-vereda': 'img/deco-arbol-vereda.png', 'deco-jardinera': 'img/deco-jardinera.png', 'deco-rejilla': 'img/deco-rejilla.png',
     'deco-rejilla-borde': 'img/deco-rejilla-borde.png', 'deco-cruce': 'img/deco-cruce.png', 'deco-mancha': 'img/deco-mancha.png',
-    auto_blanco: 'img/auto_blanco.png', auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png',
+    auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png',
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
@@ -184,7 +184,7 @@
       gunDrop: null,
       store: { x: 2506 - 72, w: 150 },
       truck: { x: -40, y: GY },
-      cars: [['auto_blanco', 560], ['auto_gris', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_negro', 2090]],
+      cars: [['auto_gris', 600], ['auto_negro', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_gris', 2090]],
       gaps: [[43, 45], [65, 66]]
     };
   }
