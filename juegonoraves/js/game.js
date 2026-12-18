@@ -98,7 +98,7 @@
   /* ================= SUELO POR CAPAS ================= */
   // tres bandas que se repiten sin cortes + líneas de carril + piezas de detalle en su propia capa
   const SUELO_Y = 405 - 27;            // borde superior de la vereda de arriba (pantalla)
-  const SIDE_Y = 397;                  // pies de quien camina por la vereda de enfrente
+  const SIDE_Y = 388;                  // pies de quien camina por la vereda de enfrente
   function drawGround(x0, x1) {
     let y = SUELO_Y;
     for (const k of ['sueloArriba', 'sueloPista', 'sueloAbajo']) {
@@ -296,13 +296,6 @@
     if (P.inv > 0) return;
     P.hearts--; P.hits = (P.hits || 0) + 1; P.inv = 110; P.vy = -6; P.vx = (P.x < from ? -1 : 1) * 4; shake = 10; SFX.hurt();
     pop(P.x, P.y - 80, '¡AUCH!', '#ef3b2c');
-    if (P.gun) P.gunHits = (P.gunHits || 0) + 1;
-    if (P.gun && P.gunHits === 1) say(null, '¡Cuidado! Un golpe más y se te cae la pistola.', 2000);
-    if (P.gun && P.gunHits >= 2) {                       // al segundo golpe se le cae la pistola
-      P.gun = false; P.gunHits = 0;
-      ents.gunDrop = { x: P.x, y: P.y - 40, vx: (P.x < from ? 1 : -1) * 3, vy: -7, t: 300, w: 30, h: 20, onG: false };
-      say(null, 'Se te cayó la pistola congeladora. Recógela antes de que desaparezca.', 2600);
-    }
     if (P.hearts <= 0) gameOver();
   }
 
@@ -313,7 +306,7 @@
       if (F.t >= 64) {
         P.fall = null; P.hearts--; P.hits = (P.hits || 0) + 1; shake = 8;
         if (P.hearts <= 0) return gameOver();
-        P.x = P.safeX; P.y = GY; P.vy = 0; P.vx = 0; P.inv = 90; say(null, 'Cuidado con los huecos de la pista: sáltalos con ▲.', 2200);
+        P.x = P.safeX; P.y = GY; P.vy = 0; P.vx = 0; P.inv = 90; say(null, P.lostGun ? 'La pistola se perdió en el hueco y volvió al cooler. ¡Ve por ella otra vez!' : 'Cuidado con los huecos de la pista: sáltalos con ▲.', 2600); P.lostGun = false;
       }
       const target = (P.x - VW * 0.38); camX += (Math.max(0, Math.min(COLS * T - VW, target)) - camX) * 0.12;
       return;
@@ -331,7 +324,7 @@
     if (P.onG && !ents.gaps.some(([a, b]) => P.x > a * T - 30 && P.x < (b + 1) * T + 30)) P.safeX = P.x;
     if (P.x < 20) P.x = 20;
     const gap = ents.gaps.find(([a, b]) => P.x > a * T && P.x < (b + 1) * T);
-    if (gap && P.y > GY + 4) { P.fall = { t: 0, H: holeOf(gap), x0: P.x }; P.vx = 0; P.vy = 0; P.gunHad = P.gun; SFX.hurt(); [600, 480, 360, 240].forEach((f, i) => setTimeout(() => beep(f, f * 0.7, 0.12, 'triangle', 0.06), i * 110)); return; }
+    if (gap && P.y > GY + 4) { P.fall = { t: 0, H: holeOf(gap), x0: P.x }; P.vx = 0; P.vy = 0; P.gunHad = P.gun; if (P.gun) { P.gun = false; ents.gunDrop = null; ents.chest.open = false; P.lostGun = true; } SFX.hurt(); [600, 480, 360, 240].forEach((f, i) => setTimeout(() => beep(f, f * 0.7, 0.12, 'triangle', 0.06), i * 110)); return; }
     if (P.y > VH + 80) { P.y = GY; }
     if (P.inv > 0) P.inv--;
     if (P.act > 0) P.act--;
@@ -723,8 +716,8 @@
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
     // autos estacionados detrás de Norman
+    drawRunner(false);   // la vecina corre por la vereda de atrás, detrás de los autos
     ents.cars.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY - (k === 'micro' ? 26 : 34) - im.height); });
-    drawRunner(false);   // la vecina va delante de los autos estacionados
     // maquinaria de obra (plataformas)
     ents.machines.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY + 4 - im.height); });
     // camión Noraves chocado, con las puertas abiertas
