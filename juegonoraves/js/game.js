@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.hueco = 'img/hueco.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.hueco = 'img/hueco.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   ['nomo_walk0', 'nomo_walk1', 'nomo_walk2', 'nomo_hit', 'nomo_frozen'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
@@ -118,6 +118,8 @@
     ['deco-jardinera', 520, 2, 5], ['deco-jardinera', 1520, 2, 5], ['deco-jardinera', 2420, 2, 5],
     ['deco-rejilla-borde', 1010, 2, 8], ['deco-rejilla-borde', 1800, 2, 8]
   ];
+  DECO.forEach(d => { if (d[1] >= 2400) d[1] += 1200; });
+  DECO.filter(d => d[1] >= 1200 && d[1] < 2400).forEach(d => DECO.push([d[0], d[1] + 1200, d[2], d[3]]));
   function drawDeco(x0, x1) {
     const bandY = [SUELO_Y, SUELO_Y + 45, SUELO_Y + 124];
     DECO.forEach(([k, x, b, dy]) => { const im = IMG[k]; if (im && x + im.width > x0 && x < x1) ctx.drawImage(im, x, bandY[b] + dy); });
@@ -185,7 +187,8 @@
   })();
 
   /* ================= NIVEL: AV. LARCO ================= */
-  const COLS = 88;
+  const COLS = 126;
+  const SPLIT = 2400, EXT = 1200;   // tramo nuevo de avenida insertado antes de la tienda
   let grid, ents;
   function buildLevel() {
     grid = []; for (let r = 0; r < ROWS; r++) grid.push(new Array(COLS).fill(0));
@@ -193,30 +196,31 @@
     const plat = (c, r, n, kind) => { for (let i = 0; i < n; i++) grid[r][c + i] = kind || 2; };
     const crate = (c, r) => { grid[r][c] = 3; };
     // Progresión: recoger → entregar → primer ratero → cofre → zanja + ratero → mototaxi → balcón → tienda
-    ground(0, 42); ground(46, 64); ground(67, COLS - 1);
+    ground(0, 42); ground(46, 64); ground(67, 95); ground(99, COLS - 1);
     // maquinaria de obra en la pista: se puede subir por escalones (chasis/pala → capó → techo)
     const MACH = { aplanadora: [[4, 60, 52], [62, 112, 99]], retroexcavadora: [[10, 46, 45], [50, 82, 73], [86, 150, 110]] };
-    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T]];
+    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T], ['aplanadora', 89 * T], ['aplanadora', 101 * T]];
     const plats = [];
     machines.forEach(([k, x]) => MACH[k].forEach(([a, b, h]) => plats.push([x + a, x + b, GY - h])));
     ents = {
       customers: [
         { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
         { x: 70 * T + 118, y: GY - 110, k: 2 }].map(c => Object.assign(c, { done: false, t: 0 })),
-      dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 }]
+      dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 },
+        { x: 84 * T, min: 78 * T, max: 87 * T, sp: 1.2 }, { x: 106 * T, min: 99 * T + 16, max: 110 * T, sp: 1.5 }]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: 'walk', t: 0, frz: 0 })),
       motos: [],
       motoTriggered: false,
-      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4]]
+      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [89.5, 4.2], [90.5, 4.2], [97, 6], [98, 5.5], [101.5, 4.2], [102.5, 4.2], [108, 7], [109, 6.5]]
         .map(([c, r]) => ({ x: c * T, y: (r + 5) * T, got: false })),
       chest: { x: 35 * T + 87, y: GY - 99, open: false },
       machines, plats,
-      loose: [[330, GY], [560, GY], [39 * T, GY], [47 * T, GY], [63 * T + 16, GY], [74 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
+      loose: [[330, GY], [560, GY], [39 * T, GY], [47 * T, GY], [63 * T + 16, GY], [74 * T, GY], [87 * T, GY], [104 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
-      store: { x: 2506 - 72, w: 150 },
+      store: { x: 2506 + EXT - 72, w: 150 },
       truck: { x: -40, y: GY },
-      cars: [['auto_gris', 600], ['auto_negro', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_gris', 2090]],
-      gaps: [[43, 45], [65, 66]]
+      cars: [['auto_gris', 600], ['auto_negro', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_gris', 2090], ['auto_rojo', 2560], ['micro', 2780], ['auto_negro', 3180], ['moto', 3420]],
+      gaps: [[43, 45], [65, 66], [96, 98]]
     };
   }
   // hueco en la pista dibujado sobre cada tramo sin suelo
@@ -517,12 +521,15 @@
     ctx.translate(-Math.round(camX) + (shake ? (Math.random() * shake - shake / 2) | 0 : 0), 0);
     if (shake) shake--;
     // fachadas de la Av. Larco
-    ctx.drawImage(IMG.fachadas, 0, -OFF);
+    { const F = IMG.fachadas, H = F.height;
+      ctx.drawImage(F, 0, 0, SPLIT, H, 0, -OFF, SPLIT, H);
+      ctx.drawImage(F, SPLIT - EXT, 0, EXT, H, SPLIT, -OFF, EXT, H);            // cuadra extra
+      ctx.drawImage(F, SPLIT, 0, F.width - SPLIT, H, SPLIT + EXT, -OFF, F.width - SPLIT, H); }
     // suelo infinito y sus detalles en otra capa
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
     // autos estacionados detrás de Norman
-    ents.cars.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY - 34 - im.height); });
+    ents.cars.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY - (k === 'micro' ? 26 : 34) - im.height); });
     // maquinaria de obra (plataformas)
     ents.machines.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY + 4 - im.height); });
     // camión Noraves chocado, con las puertas abiertas
@@ -553,6 +560,8 @@
     }
     // huecos en la pista
     ents.gaps.forEach(g => { const H = holeOf(g); if (IMG.hueco) ctx.drawImage(IMG.hueco, Math.round(H.cx - H.w / 2), H.top, H.w, H.h); });
+    // caballete de obra con cinta de peligro justo antes de cada hueco
+    ents.gaps.forEach(g => { const H = holeOf(g); warnBarrier(Math.round(H.cx - H.w / 2) - 104, GY - 6); });
     // cofre
     const ch = ents.chest;
     draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
@@ -655,6 +664,24 @@
     }
   }
   function poste(x, gy) { ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 5, gy - 170, 10, 170); ctx.fillStyle = '#a3a9c2'; ctx.fillRect(x - 4, gy - 170, 7, 170); ctx.fillStyle = '#5d6380'; ctx.fillRect(x + 1, gy - 170, 2, 170); ctx.fillStyle = '#a3a9c2'; ctx.fillRect(x - 30, gy - 166, 60, 4); }
+  function warnBarrier(x, gy) {
+    const w = 96, top = gy - 46, ink = '#120f3d';
+    // patas en A
+    [[x + 10, x + 4], [x + 22, x + 30], [x + w - 22, x + w - 30], [x + w - 10, x + w - 4]].forEach(([a, b]) => {
+      ctx.strokeStyle = ink; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(a, top + 8); ctx.lineTo(b, gy); ctx.stroke();
+      ctx.strokeStyle = '#a3a9c2'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a, top + 8); ctx.lineTo(b, gy); ctx.stroke();
+    });
+    ctx.fillStyle = ink; ctx.fillRect(x + 6, gy - 20, w - 12, 4); ctx.fillStyle = '#5d6380'; ctx.fillRect(x + 7, gy - 19, w - 14, 2);
+    // tablero con la cinta amarilla y negra
+    ctx.fillStyle = ink; ctx.fillRect(x - 2, top - 2, w + 4, 16);
+    if (IMG.cinta) ctx.drawImage(IMG.cinta, x, top, w, 12);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x, top, w, 2);
+    // luz de advertencia que parpadea
+    const on = (frame >> 4) % 2 === 0;
+    ctx.fillStyle = ink; ctx.fillRect(x + w / 2 - 6, top - 12, 12, 11);
+    ctx.fillStyle = on ? '#ffb020' : '#8a4b10'; ctx.fillRect(x + w / 2 - 4, top - 10, 8, 8);
+    if (on) { ctx.fillStyle = 'rgba(255,176,32,0.28)'; ctx.beginPath(); ctx.arc(x + w / 2, top - 6, 16, 0, 7); ctx.fill(); }
+  }
   function barrier(x, gy) {
     ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 1, gy - 31, 28, 20); ctx.fillRect(x + 2, gy - 12, 3, 12); ctx.fillRect(x + 20, gy - 12, 3, 12);
     for (let i = 0; i < 26; i++) { ctx.fillStyle = Math.floor(i / 4) % 2 ? '#ffffff' : '#ffa700'; ctx.fillRect(x + i, gy - 30, 1, 18); }
