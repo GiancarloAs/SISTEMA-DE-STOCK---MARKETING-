@@ -611,8 +611,8 @@
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
     // autos estacionados detrás de Norman
-    drawRunner(false);
     ents.cars.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY - (k === 'micro' ? 26 : 34) - im.height); });
+    drawRunner(false);   // la vecina va delante de los autos estacionados
     // maquinaria de obra (plataformas)
     ents.machines.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY + 4 - im.height); });
     // camión Noraves chocado, con las puertas abiertas
