@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -614,11 +614,11 @@
   function drawBoss() {
     const B = ents.boss; if (B.st === 'gone') return;
     const c = B.t % 200; let key;
-    const r = B.t % 230;
+    const r = B.t % 230, wk = B.hp <= B.max / 2 ? 'arma_reywh' : 'arma_reyw';   // a mitad de vida camina golpeado
     if (B.st === 'down' || B.st === 'flee') key = 'arma_reym' + (Math.floor(B.t / 6) % 8);
-    else if (B.rage && B.st === 'fight' && !(B.frz > 0)) key = r < 30 ? 'arma_reyf0' : r < 55 ? 'arma_reyf1' : r < 80 ? 'arma_reyf2' : r < 100 ? 'arma_reyf3' : r < 125 ? 'arma_reyf4' : r < 150 ? 'arma_reyf5' : (B.walking ? 'arma_reyw' + (Math.floor(B.t / 6) % 6) : 'arma_reyf6');
+    else if (B.rage && B.st === 'fight' && !(B.frz > 0)) key = r < 30 ? 'arma_reyf0' : r < 55 ? 'arma_reyf1' : r < 80 ? 'arma_reyf2' : r < 100 ? 'arma_reyf3' : r < 125 ? 'arma_reyf4' : r < 150 ? 'arma_reyf5' : (B.walking ? wk + (Math.floor(B.t / 6) % 6) : 'arma_reyf6');
     else if (B.st === 'wait' || B.frz > 0) key = 'arma_rey0';
-    else if (c < 70) key = B.walking ? 'arma_reyw' + (Math.floor(B.t / 7) % 6) : 'arma_rey0';
+    else if (c < 70) key = B.walking ? wk + (Math.floor(B.t / 7) % 6) : 'arma_rey0';
     else if (c < 100) key = 'arma_rey1'; else if (c < 122) key = 'arma_rey2'; else if (c < 140) key = 'arma_rey3';
     else if (c < 150) key = 'arma_rey4'; else if (c < 166) key = 'arma_rey5'; else if (c < 186) key = 'arma_rey6'; else key = 'arma_rey0';
     const flip = B.face < 0;
