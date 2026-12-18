@@ -626,6 +626,11 @@
         ents.dogs.push({ x, y: GY, min: 2980, max: 4000, sp: 1.4 + Math.random() * 0.5, vx: (fromL ? 1 : -1) * 1.6, st: 'walk', t: 0, frz: 0, minion: true });
       }
     }
+    // al 10 % de vida llama a 3 nomos de golpe
+    if (mode === 'play' && !B.lastWave && B.hp <= Math.ceil(B.max * 0.1)) {
+      B.lastWave = true; shake = 8; say('Rey de los Nomos', '¡Nomos, a mí! ¡Deténganlo!', 2000);
+      [camX - 40, camX + VW + 40, camX - 110].forEach((x, i) => ents.dogs.push({ x, y: GY, min: 2980, max: 4000, sp: 1.5 + i * 0.2, vx: (x < camX ? 1 : -1) * 1.7, st: 'walk', t: 0, frz: 0, minion: true }));
+    }
     if (B.frz > 0) { B.frz--; return; }
     if (!B.air) B.face = P.x < B.x ? -1 : 1;
     if (B.hp <= rageAt && !B.rage) { B.rage = true; shake = 12; say('Rey de los Nomos', '¡Grrr! ¡Ahora sí, LLUVIA DE CARBÓN MÁGICO!', 2200); }
