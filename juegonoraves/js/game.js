@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -520,7 +520,7 @@
   function burst(x, y, color, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 3; parts.push({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, color, t: 0, life: 24 + Math.random() * 16 }); } }
   function shatter(x, y) { parts.push({ k: 'img', img: 'ice_shatter', x, y, t: 0, life: 30 }); burst(x, y, '#bff1ff', 20); }
   function iceBlast(x, y, k) {
-    parts.push({ k: 'ring', x, y, t: 0, life: 18, big: k });
+    parts.push({ k: 'ring', x, y, t: 0, life: 18, big: k }); parts.push({ k: 'imp', x, y, t: 0, life: 20, big: k });
     for (let i = 0; i < 10 * k; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 4 * k; parts.push({ k: 'shard', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, ang: a, len: 6 + Math.random() * 8, t: 0, life: 26 + Math.random() * 14 }); }
     for (let i = 0; i < 8 * k; i++) parts.push({ k: 'flake', x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 30, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.5, t: 0, life: 30 + Math.random() * 20 });
   }
@@ -634,6 +634,7 @@
       else if (p.k === 'smoke') { ctx.fillStyle = `rgba(200,204,230,${0.5 * (1 - p.t / p.life)})`; circle(ctx, Math.round(p.x), Math.round(p.y), Math.round(p.r)); }
       else if (p.k === 'ring') { const r = (p.big ? 10 : 6) + p.t * (p.big ? 3 : 2); ctx.strokeStyle = `rgba(191,241,255,${1 - p.t / p.life})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke(); }
       else if (p.k === 'shard') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang + p.t * 0.2); ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = '#e8fbff'; ctx.fillRect(-p.len / 2, -1.5, p.len, 3); ctx.fillStyle = '#5bc0ff'; ctx.fillRect(-p.len / 2, 1, p.len, 1); ctx.restore(); }
+      else if (p.k === 'imp' && IMG.impacto_hielo) { const I = IMG.impacto_hielo, s2 = (1 + p.t / 14) * Math.min(1.6, p.big), w = Math.round(I.width * s2), h = Math.round(I.height * s2); ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.drawImage(I, Math.round(p.x - w / 2), Math.round(p.y - h / 2), w, h); ctx.globalAlpha = 1; }
       else if (p.k === 'flake') { const al = 1 - p.t / p.life; ctx.fillStyle = `rgba(255,255,255,${al})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y), 3, 1); ctx.fillRect(Math.round(p.x), Math.round(p.y) - 1, 1, 3); }
       else if (p.k === 'img') { ctx.globalAlpha = 1 - p.t / p.life; drawAnchored(p.img, p.x, p.y + 26); ctx.globalAlpha = 1; }
       else if (p.k === 'text') { const w = p.text.length * 8; ctxText(ctx, p.text, Math.round(p.x - w / 2), Math.round(p.y), p.color, 2, '#120f3d'); }
@@ -645,7 +646,7 @@
     const d = Math.sign(s.vx), x = Math.round(s.x), y = Math.round(s.y);
     const R = IMG.arma_rayo;
     if (R) {   // rayo de hielo de la hoja Noraves; crece al salir del cañón
-      const k = Math.min(1, 0.45 + s.t * 0.11), w = Math.round(R.width * 0.85 * k), h = Math.round(R.height * 0.85 * k);
+      const k = Math.min(1, 0.45 + s.t * 0.11), w = Math.round(R.width * k), h = Math.round(R.height * k);
       const c = d < 0 ? IMG.arma_rayo_L : R, tip = Math.round(w * 0.86);
       ctx.drawImage(c, d > 0 ? x - tip : x - (w - tip), y - (h >> 1), w, h);
       return;
