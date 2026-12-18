@@ -29,6 +29,8 @@
   FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.hueco = 'img/hueco.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
+  for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
+  FILES.micro_chocado = 'img/micro_chocado.png';
   ['nomo_walk0', 'nomo_walk1', 'nomo_walk2', 'nomo_hit', 'nomo_frozen'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 4; i++) { FILES['arma_trineo' + i] = 'img/trineo' + i + '.png'; FILES['arma_trineoSolo' + i] = 'img/trineo_solo' + i + '.png'; }
   ['gw0', 'gw1', 'gw2', 'gw3', 'gw4', 'gw5', 'gw6', 'gw7', 'gj1', 'gj2', 'gj3', 'gland', 'gshoot'].forEach(k => { FILES['arma_' + k] = 'img/norman-arma/g_' + k + '.png'; });
@@ -198,8 +200,9 @@
     // Progresión: recoger → entregar → primer ratero → cofre → zanja + ratero → mototaxi → balcón → tienda
     ground(0, 42); ground(46, 64); ground(67, 95); ground(99, COLS - 1);
     // maquinaria de obra en la pista: se puede subir por escalones (chasis/pala → capó → techo)
-    const MACH = { aplanadora: [[4, 60, 52], [62, 112, 99]], retroexcavadora: [[10, 46, 45], [50, 82, 73], [86, 150, 110]] };
-    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T], ['aplanadora', 89 * T], ['aplanadora', 101 * T]];
+    const BUS_X = 2580;
+    const MACH = { micro_chocado: [[14, 150, 164], [150, 292, 174], [236, 318, 86]], aplanadora: [[4, 60, 52], [62, 112, 99]], retroexcavadora: [[10, 46, 45], [50, 82, 73], [86, 150, 110]] };
+    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T], ['aplanadora', 2440], ['micro_chocado', BUS_X], ['aplanadora', 101 * T]];
     const plats = [];
     machines.forEach(([k, x]) => MACH[k].forEach(([a, b, h]) => plats.push([x + a, x + b, GY - h])));
     ents = {
@@ -207,11 +210,12 @@
         { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
         { x: 70 * T + 118, y: GY - 110, k: 2 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 },
-        { x: 84 * T, min: 78 * T, max: 87 * T, sp: 1.2 }, { x: 106 * T, min: 99 * T + 16, max: 110 * T, sp: 1.5 }]
-        .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: 'walk', t: 0, frz: 0 })),
+        ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2400 + i * 40, max: 2960 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 })), { x: 106 * T, min: 99 * T + 16, max: 110 * T, sp: 1.5 }]
+        .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
+      bus: { x: BUS_X, triggered: false },
       motos: [],
       motoTriggered: false,
-      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [89.5, 4.2], [90.5, 4.2], [97, 6], [98, 5.5], [101.5, 4.2], [102.5, 4.2], [108, 7], [109, 6.5]]
+      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [82, 2.6], [84, 2.4], [86, 2.4], [97, 6], [98, 5.5], [101.5, 4.2], [102.5, 4.2], [108, 7], [109, 6.5]]
         .map(([c, r]) => ({ x: c * T, y: (r + 5) * T, got: false })),
       chest: { x: 35 * T + 87, y: GY - 99, open: false },
       machines, plats,
@@ -219,7 +223,7 @@
       gunDrop: null,
       store: { x: 2506 + EXT - 72, w: 150 },
       truck: { x: -40, y: GY },
-      cars: [['auto_gris', 600], ['auto_negro', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_gris', 2090], ['auto_rojo', 2560], ['micro', 2780], ['auto_negro', 3180], ['moto', 3420]],
+      cars: [['auto_gris', 600], ['auto_negro', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_gris', 2090], ['auto_rojo', 2560], ['auto_negro', 3180], ['moto', 3420]],
       gaps: [[43, 45], [65, 66], [96, 98]]
     };
   }
@@ -372,7 +376,7 @@
       } else {
         const hit = (o, hw, hh) => Math.abs(s.x - o.x) < hw && s.y > o.y - hh && s.y < o.y;
         ents.dogs.forEach(d => {
-          if (d.st !== 'gone' && d.st !== 'flee' && hit(d, 28, 74)) {
+          if (d.st !== 'gone' && d.st !== 'flee' && d.st !== 'hidden' && hit(d, 28, 74)) {
             s.life = 0;
             if (d.frz > 0) { d.st = 'gone'; SFX.shatter(); iceBlast(d.x, d.y - 40, 1.6); P.score += 80; }
             else { d.frz = 300; d.st = 'walk'; SFX.freeze(); iceBlast(d.x, d.y - 40, 1); pop(d.x, d.y - 100, '¡CONGELADO!', '#bff1ff'); }
@@ -391,6 +395,7 @@
     ents.dogs.forEach(d => {
       d.t++;
       if (d.st === 'gone') return;
+      if (d.st === 'hidden') { if (ents.bus.triggered && ents.bus.t > d.delay) { d.st = 'walk'; d.t = 0; burst(d.x, d.y - 40, '#7fbf3f', 8); } return; }
       if (d.frz > 0) { d.frz--; return; }
       if (d.st === 'happy') { if (--d.stun <= 0) d.st = 'walk'; return; }
       if (d.st === 'flee') { d.x += d.vx; d.y += d.vy; d.vy += 0.4; if (d.y > VH + 60) d.st = 'gone'; return; }
@@ -411,6 +416,11 @@
         else if (d.st !== 'attack') hurt(d.x);
       }
     });
+    // micro chocado tomado por los nomos
+    const bu = ents.bus;
+    if (!bu.triggered && P.x > bu.x - 470) { bu.triggered = true; bu.t = 0; shake = 8; SFX.hurt(); say(null, '¡Cuidado! ¡Los nomos tomaron el micro!', 2400); }
+    if (bu.triggered) bu.t++;
+    if (frame % 9 === 0 && Math.abs(bu.x - camX) < VW + 400) parts.push({ k: 'smoke', x: bu.x + 300 + Math.random() * 8, y: GY - 112, vx: 0.4 + Math.random() * 0.3, vy: -0.7 - Math.random() * 0.4, r: 4 + Math.random() * 3, t: 0, life: 60 });
     // mototaxi
     if (!ents.motoTriggered && P.x > 56 * T) {
       ents.motoTriggered = true; ents.motos.push({ x: camX + VW + 80, y: GY, vx: -4.2, frz: 0, t: 0 });
@@ -582,8 +592,8 @@
     });
     // perros
     ents.dogs.forEach(d => {
-      if (d.st === 'gone') return;
-      const im = d.st === 'happy' ? 'arma_nomo_hit' : d.st === 'attack' ? 'arma_nomoAtk' + Math.min(5, Math.floor(d.at / 8)) : 'arma_nomo_walk' + [0, 1, 2, 1][(d.t >> 3) % 4];
+      if (d.st === 'gone' || d.st === 'hidden') return;
+      const im = d.st === 'happy' ? 'arma_nomo_hit' : d.st === 'attack' ? 'arma_nomoAtk' + Math.min(5, Math.floor(d.at / 8)) : 'arma_nomo_run' + (Math.floor(d.t / 5) % 8);
       const flip = d.vx < 0;
       if (d.frz > 0) drawAnchored('arma_nomo_frozen', d.x + (d.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), d.y + 2, flip);
       else drawAnchored(im, d.x, d.y + 2, flip);
