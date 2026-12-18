@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES.carbon = 'img/carbon.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -210,7 +210,7 @@
     // maquinaria de obra en la pista: se puede subir por escalones (chasis/pala → capó → techo)
     const BUS_X = 2720;
     const MACH = { micro_chocado: [[14, 150, 164], [150, 292, 174], [236, 318, 86]], aplanadora: [[4, 60, 52], [62, 112, 99]], retroexcavadora: [[10, 46, 45], [50, 82, 73], [86, 150, 110]] };
-    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T], ['micro_chocado', BUS_X], ['aplanadora', 108 * T]];
+    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T], ['micro_chocado', BUS_X]];
     const plats = [];
     machines.forEach(([k, x]) => MACH[k].forEach(([a, b, h]) => plats.push([x + a, x + b, GY - h])));
     ents = {
@@ -218,13 +218,15 @@
         { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
         { x: 70 * T + 118, y: GY - 110, k: 2 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 },
-        ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2450 + i * 40, max: 3080 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 })), { x: 110 * T, min: 106 * T + 16, max: 113 * T, sp: 1.5 }]
+        ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2450 + i * 40, max: 3080 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 }))]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
       bus: { x: BUS_X, triggered: false },
+      boss: { x: 3590, y: GY, hp: 8, max: 8, st: 'wait', t: 0, frz: 0, flash: 0, face: -1, vx: 0, vy: 0 },
+      coals: [],
       runner: { x: 520, y: SIDE_Y, vx: 2.1, ph: 'side', t: 0, vy: 0, air: false, done: false },
       motos: [],
       motoTriggered: false,
-      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [87, 2.6], [89.5, 2.4], [92, 2.4], [103.5, 6], [104.5, 5.5], [108.5, 4.2], [109.5, 4.2], [108, 7], [109, 6.5]]
+      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [87, 2.6], [89.5, 2.4], [92, 2.4], [103.5, 6], [104.5, 5.5], [107, 7], [108, 6.5], [108, 7], [109, 6.5]]
         .map(([c, r]) => ({ x: c * T, y: (r + 5) * T, got: false })),
       chest: { x: 35 * T + 87, y: GY - 99, open: false },
       machines, plats,
@@ -371,6 +373,11 @@
       s.vy += s.g; s.x += s.vx; s.y += s.vy; s.life--;
       if (s.k === 'ice') { s.t++; if (s.t % 2 === 0) parts.push({ k: 'flake', x: s.x - s.vx * 2, y: s.y + (Math.random() - 0.5) * 10, vx: -s.vx * 0.05, vy: (Math.random() - 0.5) * 0.8, t: 0, life: 18 + Math.random() * 12 }); }
       if (solid(tileAt(s.x, s.y))) { s.life = 0; if (s.k === 'ice') iceBlast(s.x, s.y, 0.6); else burst(s.x, s.y, '#ffa700', 6); }
+      { const B = ents.boss; if (s.life > 0 && B.st === 'fight' && Math.abs(s.x - B.x) < 40 && s.y > B.y - 118 && s.y < B.y) {
+        s.life = 0;
+        if (s.k === 'ice') { if (!B.frz) { B.frz = 110; SFX.freeze(); iceBlast(B.x, B.y - 60, 1.2); bossHit(1, '¡CONGELADO!'); } }
+        else bossHit(1, '¡PLAF!');
+      } }
       if (s.k === 'pack') {
         { const R = ents.runner; if (!R.done && (R.ph === 'road' || R.ph === 'help') && s.life > 0 && Math.abs(s.x - R.x) < 28 && s.y > R.y - 96 && s.y < R.y) { s.life = 0; runnerDelivered(R); } }
         ents.customers.forEach(c => {
@@ -429,6 +436,9 @@
       }
     });
     updateRunner();
+    updateBoss(); updateCoals();
+    // el rey bloquea el paso a la tienda
+    if (bossAlive() && ents.boss.st === 'fight' && P.x > ents.boss.x - 40 && P.y > ents.boss.y - 100) { P.x = ents.boss.x - 40; if (P.vx > 0) P.vx = 0; }
     // micro chocado tomado por los nomos
     const bu = ents.bus;
     if (!bu.triggered && P.x > bu.x - 470) { bu.triggered = true; bu.t = 0; shake = 8; SFX.hurt(); say(null, '¡Cuidado! ¡Los nomos tomaron el micro!', 2400); }
@@ -478,7 +488,8 @@
     // tienda (meta)
     const st = ents.store;
     if (P.x > st.x + 20 && P.x < st.x + 124 && P.onG) {
-      if (P.del >= NEED) return finishLevel();
+      if (bossAlive()) { if (!msg || msg.kind !== 'boss') { say(null, 'El Rey de los Nomos bloquea la tienda. ¡Véncelo primero!', 2200); msg && (msg.kind = 'boss'); } }
+      else if (P.del >= NEED) return finishLevel();
       if (!msg || msg.kind !== 'store') { say(null, 'Te faltan ' + (NEED - P.del) + ' pedidos por entregar. Lanza el pollo beneficiado con la tecla X a los vecinos que lo esperan.', 2600); msg && (msg.kind = 'store'); }
     }
 
@@ -506,6 +517,8 @@
     if (en) return P.gun ? [['ice', 'Congela al nomo'], ['jump', 'O sáltale encima']] : [['throw', 'Lánzale pollo'], ['jump', 'O sáltale encima']];
     const mo = ents.motos.find(m => !m.frz && Math.abs(m.x - P.x) < 320);
     if (mo) return P.gun ? [['ice', 'Frena la mototaxi'], ['jump', 'O sáltala']] : [['jump', 'Salta la mototaxi']];
+    const BO = ents.boss;
+    if (BO.st === 'fight' && Math.abs(BO.x - P.x) < 420) return P.gun ? [['ice', 'Congela al rey'], ['throw', 'Lánzale pollo'], ['jump', 'Salta a su corona']] : [['throw', 'Lánzale pollo'], ['jump', 'Salta a su corona']];
     const RU = ents.runner;
     if (!RU.done && (RU.ph === 'road' || RU.ph === 'help') && near(RU, 300)) return (RU.x - P.x) * P.face < 0 ? [[dir(RU), 'Mira a la vecina'], ['throw', 'Lánzale el pollo']] : [['throw', 'Lánzale el pollo']];
     const cu = ents.customers.find(c => !c.done && near(c, 260));
@@ -547,6 +560,69 @@
 
   /* ================= DIBUJO ================= */
   function draw(img, x, y, flip) { const c = IMG[img + (flip ? '_L' : '')]; if (c) ctx.drawImage(c, Math.round(x), Math.round(y)); return c; }
+  /* ---- jefe final: el Rey de los Nomos, lanza carbón ---- */
+  const bossAlive = () => ['wait', 'fight'].includes(ents.boss.st);
+  function bossHit(dmg, txt) {
+    const B = ents.boss; if (B.st !== 'fight') return;
+    B.hp = Math.max(0, B.hp - dmg); B.flash = 14; SFX.stomp(); P.score += 40 * dmg;
+    pop(B.x, B.y - 140, txt, '#ffd300'); burst(B.x, B.y - 70, '#ffd34d', 10);
+    if (B.hp <= 0) {
+      B.st = 'down'; B.t = 0; B.frz = 0; ents.coals = []; P.score += 500; shake = 14; SFX.deliver();
+      for (let i = 0; i < 10; i++) parts.push({ k: 'dot', x: B.x - 30, y: B.y - 60, vx: (Math.random() - 0.5) * 6, vy: -3 - Math.random() * 4, t: 0, life: 40, color: '#26232b' });
+      say(null, '¡Venciste al Rey de los Nomos! Se le cayó el costal de carbón y la tienda Noraves quedó libre.', 3000);
+    }
+  }
+  function updateBoss() {
+    const B = ents.boss; B.t++; if (B.flash > 0) B.flash--;
+    if (B.st === 'wait') { if (P.x > B.x - 420 && !P.fall) { B.st = 'fight'; B.t = 0; shake = 10; SFX.hurt(); say('Rey de los Nomos', '¡Jo, jo… NO! Esta Navidad nadie come pollo. ¡Prueba mi carbón, pollito!', 2600); } return; }
+    if (B.st === 'down') { if (B.t > 80) { B.st = 'flee'; B.vx = 3.2; B.vy = -7; } return; }
+    if (B.st === 'flee') { B.x += B.vx; B.y += B.vy; B.vy += 0.4; if (B.y > VH + 140) B.st = 'gone'; return; }
+    if (B.st !== 'fight') return;
+    B.face = P.x < B.x ? -1 : 1;
+    if (B.frz > 0) { B.frz--; return; }
+    // ciclo: camina hacia Norman → saca carbón → lanza
+    const c = B.t % 200;
+    if (c < 70) { const dx = P.x - B.x; if (Math.abs(dx) > 150) { B.x += Math.sign(dx) * 0.9; B.walking = true; } else B.walking = false; B.x = Math.max(3440, Math.min(3640, B.x)); }
+    else B.walking = false;
+    if (c === 150) {   // suelta el carbón en arco hacia Norman
+      const x0 = B.x + B.face * 40, y0 = B.y - 92, tt = 46;
+      ents.coals.push({ x: x0, y: y0, vx: (P.x - x0) / tt, vy: (P.y - 30 - y0 - 0.15 * tt * tt) / tt, t: 0 });
+      beep(220, 90, 0.18, 'sawtooth', 0.06);
+    }
+    // contacto
+    if (Math.abs(P.x - B.x) < 40 && P.y > B.y - 112 && P.y - P.h < B.y) {
+      if (P.vy > 1 && P.y < B.y - 96) { P.vy = -9; bossHit(2, '¡EN LA CORONA!'); }
+      else hurt(B.x);
+    }
+  }
+  function updateCoals() {
+    ents.coals.forEach(k => {
+      k.t++; k.vy += 0.3; k.x += k.vx; k.y += k.vy;
+      if (Math.abs(k.x - P.x) < 22 && k.y > P.y - P.h && k.y < P.y) { k.dead = true; hurt(k.x); }
+      if (k.y > GY - 4) { k.dead = true; for (let i = 0; i < 6; i++) parts.push({ k: 'dot', x: k.x, y: GY - 6, vx: (Math.random() - 0.5) * 4, vy: -2 - Math.random() * 2, t: 0, life: 26, color: '#2b2830' }); }
+    });
+    ents.coals = ents.coals.filter(k => !k.dead && k.t < 200);
+  }
+  function drawBoss() {
+    const B = ents.boss; if (B.st === 'gone') return;
+    const c = B.t % 200; let key;
+    if (B.st === 'down' || B.st === 'flee') key = 'arma_rey7';
+    else if (B.st === 'wait' || B.frz > 0) key = 'arma_rey0';
+    else if (c < 70) key = B.walking ? 'arma_reyw' + (Math.floor(B.t / 7) % 6) : 'arma_rey0';
+    else if (c < 100) key = 'arma_rey1'; else if (c < 122) key = 'arma_rey2'; else if (c < 140) key = 'arma_rey3';
+    else if (c < 150) key = 'arma_rey4'; else if (c < 166) key = 'arma_rey5'; else if (c < 186) key = 'arma_rey6'; else key = 'arma_rey0';
+    const flip = B.face < 0;
+    if (B.frz > 0) frozen(key, B.x, B.y + 2, flip, B.frz, 90, 120);
+    else if (!(B.flash > 0 && (B.flash >> 1) % 2)) drawAnchored(key, B.x, B.y + 2, flip);
+    if (B.st === 'fight') {   // barra de vida sobre la corona
+      const w = 90, x0 = Math.round(B.x - w / 2), y0 = B.y - 140;
+      ctx.fillStyle = '#120f3d'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, 10);
+      ctx.fillStyle = '#5b1a1a'; ctx.fillRect(x0, y0, w, 6);
+      ctx.fillStyle = '#ff4b3a'; ctx.fillRect(x0, y0, Math.round(w * B.hp / B.max), 6);
+      ctx.fillStyle = '#ffd300'; ctx.fillRect(x0, y0, Math.round(w * B.hp / B.max), 2);
+    }
+    ents.coals.forEach(k => { if (IMG.carbon) ctx.drawImage(IMG.carbon, Math.round(k.x - IMG.carbon.width / 2), Math.round(k.y - IMG.carbon.height / 2)); });
+  }
   /* ---- vecina que corre: vereda de enfrente → pista a mitad del nivel ---- */
   function runnerHop(R) { R.air = true; R.vy = -5.2; }
   function updateRunner() {
@@ -570,7 +646,7 @@
       if (!R.air && ents.gaps.some(([a, b]) => { const L = a * T - 34, Rr = (b + 1) * T + 34; return R.vx > 0 ? R.x + 10 >= L && R.x < L + 6 : R.x - 10 <= Rr && R.x > Rr - 6; })) runnerHop(R);
       if (R.air) { R.vy += 0.2; R.y += R.vy; if (R.y >= GY) { R.y = GY; R.vy = 0; R.air = false; } }
       R.x += R.vx;
-      if (!R.air && (R.x > 3560 || R.x < 2170)) { R.vx *= -1; R.x = Math.max(2170, Math.min(3560, R.x)); }
+      if (!R.air && (R.x > 3240 || R.x < 2170)) { R.vx *= -1; R.x = Math.max(2170, Math.min(3240, R.x)); }
       return;
     }
   }
@@ -671,6 +747,7 @@
     ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 12, l.y - 42 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
     // huevos
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
+    drawBoss();
     drawRunner(true);
     // vecinos
     ents.customers.forEach(c => {
@@ -877,6 +954,14 @@
     hudText('STAGE 1-1', VW / 2, 12, 26, '#ffffff', 'center');
     hudText('TRUJILLO · AV. LARCO', VW / 2, 44, 15, '#ffd300', 'center');
     // Rateros
+    const BO = ents.boss;
+    if (BO.st === 'fight') {
+      hudPanel(VW - 366, 12, 352, 62);
+      const rk = IMG.arma_rey0; hudPortrait(rk, VW - 72, 18, 50, Math.round(rk.width * 0.36), Math.round(rk.height * 0.12), Math.round(rk.width * 0.42), Math.round(rk.width * 0.42));
+      hudText('REY DE LOS NOMOS', VW - 84, 16, 18, '#ffffff', 'right');
+      hudBar(VW - 290, 46, 206, 14, BO.hp / BO.max, '#ff4b3a');
+      return;
+    }
     const total = ents.dogs.length, left = ents.dogs.filter(d => d.st !== 'gone' && d.st !== 'flee').length;
     hudPanel(VW - 366, 12, 352, 62);
     const th = IMG.arma_nomo_walk0; hudPortrait(th, VW - 72, 18, 50, Math.round(th.width * 0.34), Math.round(th.height * 0.08), Math.round(th.width * 0.52), Math.round(th.width * 0.52));
