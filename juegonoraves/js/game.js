@@ -560,7 +560,7 @@
     }
     if (R.ph === 'drop') {
       R.vy += 0.3; R.y += R.vy; R.x += 0.6;
-      if (R.y >= GY && R.vy > 0) { R.y = GY; R.ph = 'help'; R.t = 0; pop(R.x, GY - 120, '¡AUXILIO!', '#ffffff'); say(null, '¡Una vecina se quedó sin pollo! Alcánzala y lánzale uno.', 2400); }
+      if (R.y >= GY && R.vy > 0) { R.y = GY; R.ph = 'help'; R.t = 0; say(null, '¡Una vecina se quedó sin pollo! Alcánzala y lánzale uno.', 2400); }
       return;
     }
     if (R.ph === 'kiss') return;
@@ -578,6 +578,20 @@
     R.ph = 'kiss'; R.t = 0; R.done = true; P.del++; P.score += 150; SFX.deliver();
     pop(R.x, R.y - 130, '¡GRACIAS, NORMAN!', '#ff9fb4'); burst(R.x, R.y - 60, '#ff7b8c', 16);
   }
+  function shoutBubble(x, y, text) {      // globo de grito con picos, borde oscuro y cola hacia la cabeza
+    ctx.save(); ctx.font = '700 16px "Pixelify Sans", monospace'; ctx.textBaseline = 'middle';
+    const w = Math.ceil(ctx.measureText(text).width) + 22, h = 28, x0 = Math.round(x - w / 2), y0 = Math.round(y - h);
+    const jig = (frame >> 3) % 2;
+    ctx.fillStyle = '#120f3d';
+    ctx.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+    for (let i = 0; i < 4; i++) { const px = x0 + 8 + i * ((w - 16) / 3); ctx.fillRect(px - 3, y0 - 6 - ((i + jig) % 2) * 2, 6, 6); ctx.fillRect(px - 3, y0 + h, 6, 6 + ((i + jig) % 2) * 2); }
+    ctx.beginPath(); ctx.moveTo(x - 6, y0 + h + 2); ctx.lineTo(x + 4, y0 + h + 14); ctx.lineTo(x + 8, y0 + h + 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x0, y0, w, h);
+    for (let i = 0; i < 4; i++) { const px = x0 + 8 + i * ((w - 16) / 3); ctx.fillRect(px - 1, y0 - 4 - ((i + jig) % 2) * 2, 2, 4); }
+    ctx.beginPath(); ctx.moveTo(x - 3, y0 + h - 1); ctx.lineTo(x + 4, y0 + h + 9); ctx.lineTo(x + 5, y0 + h - 1); ctx.fill();
+    ctx.fillStyle = '#e23a2a'; ctx.textAlign = 'center'; ctx.fillText(text, Math.round(x) + jig, y0 + h / 2 + 1);
+    ctx.restore();
+  }
   function drawRunner(front) {
     const R = ents.runner; if (!R) return;
     const onRoad = R.ph !== 'side' && !(R.ph === 'drop' && R.y < SIDE_Y + 14);
@@ -593,6 +607,8 @@
     const bob = 0;
     const w = Math.round(c.width * k), h = Math.round(c.height * k), im = IMG[key + (flip ? '_L' : '')];
     ctx.drawImage(im, Math.round(R.x - w / 2), Math.round(R.y + 2 - h - bob), w, h);
+    const shout = R.ph === 'help' || (R.ph === 'road' && (R.t % 200) < 90) || (R.ph === 'side' && P.x > COLS * T / 2 - 700 && (R.t % 160) < 70);
+    if (shout && front) shoutBubble(R.x + 6, Math.round(R.y - h - 10), '¡AYUDA!');
     if (R.ph === 'kiss' && IMG.heart) for (let i = 0; i < 2; i++) { const tt = (R.t + i * 40) % 80; ctx.globalAlpha = Math.max(0, 1 - tt / 80); ctx.drawImage(IMG.heart, Math.round(R.x + 22 + tt * 0.3), Math.round(R.y - 92 - tt * 0.6)); ctx.globalAlpha = 1; }
   }
   function drawAnchored(img, x, y, flip) { const c = IMG[img]; if (!c) return; draw(img, x - c.width / 2, y - c.height, flip); }
@@ -876,10 +892,10 @@
     const SL = { x: -260, y: 60 };
     const sc = { N, SL, step: 0, t: 0, doorOpen: false, truckShake: false, done: false, waiting: false };
     const steps = [
-      { say: [null, '24 de diciembre, Av. Larco, Trujillo. El camión de Noraves chocó contra un poste y los pedidos de Nochebuena se quedaron adentro.'] },
+      { say: [null, 'Es Navidad en Trujillo y ninguna familia debe quedarse sin su pollo. Pero el camión de Noraves chocó en la Av. Larco… ¡con todo el pollo de Navidad adentro!'] },
       { run: s => { SL.x += 3.2; if (SL.x > 150) return true; } },
-      { say: ['Papá Noel', '¡Jo, jo, jo! Hasta aquí te llevo, Norman. ¡Feliz Navidad!'] },
-      { say: ['Norman', '¡Gracias, Papá Noel! Ningún vecino se queda sin su pollo esta noche.'] },
+      { say: ['Papá Noel', '¡Jo, jo, jo! Norman, ahí está el camión. Rescata ese pollo y llévalo a la tienda. ¡Cuento contigo!'] },
+      { say: ['Norman', '¡Déjamelo a mí, Papá Noel! Hoy nadie se queda sin pollo.'] },
       { run: s => {
         if (s.t === 1) { N.show = true; N.x = SL.x + 37; N.y = SL.y + 92; N.vy = -6; N.img = 'norman_n3'; SFX.jump(); }
         SL.x += 3.6; N.vy = N.chute ? Math.min(N.vy + 0.05, 1.3) : N.vy + 0.32; N.y += N.vy; N.x += N.chute ? Math.sin(s.t / 18) * 0.6 : 1.2;
@@ -890,8 +906,9 @@
       { run: s => { if (s.t === 1) { sc.doorOpen = true; SFX.stomp(); } N.img = 'norman_n2'; N.flip = true; if (s.t > 20) N.alpha = Math.max(0, 1 - (s.t - 20) / 18); if (s.t > 42) { N.show = false; sc.doorOpen = false; return true; } } },
       { run: s => { sc.truckShake = true; if (s.t % 5 === 0) burst(ents.truck.x + 40 + Math.random() * 150, GY - 40 - Math.random() * 90, ['#ffd300', '#ffffff', '#ffa700'][s.t % 3], 3); if (s.t > 70) { sc.truckShake = false; return true; } } },
       { run: s => { if (s.t === 1) { sc.doorOpen = true; N.show = true; N.alpha = 1; N.img = 'norman_idle'; N.x = 160; N.flip = false; burst(160, GY - 40, '#ffd300', 26); SFX.deliver(); } if (s.t > 30) { sc.doorOpen = false; return true; } } },
-      { say: ['Norman', 'Uniforme puesto y bolsa mágica de Noraves lista. Esta bolsa nunca se vacía.'] },
-      { say: [null, 'Pero los nomos antinavidad andan sueltos por Av. Larco robándose el pollo de Nochebuena. Entrega 4 pedidos (¡una vecina anda corriendo por la avenida!) y llega a la tienda Noraves.'] },
+      { say: ['Norman', 'Uniforme puesto. Todo el pollo del camión entró en mi bolsa mágica de Noraves. ¡Ahora a la tienda de Larco!'] },
+      { say: [null, 'Pero los nomos antinavidad no quieren que la Navidad salga bien: andan por la avenida para robarse el pollo y cerrarle el paso a Norman.'] },
+      { say: [null, 'Misión: en el camino, 4 vecinos esperan su pollo (una anda corriendo y pidiendo ayuda). Entrégaselos y lleva la bolsa mágica hasta la tienda Noraves.'] },
     ];
     sc.update = () => {
       const st = steps[sc.step]; if (!st) { sc.done = true; return; }
@@ -963,8 +980,8 @@
     try { const b = +localStorage.getItem('norman_best') || 0; if (P.score > b) localStorage.setItem('norman_best', P.score); } catch (e) { /* sin almacenamiento */ }
   }
   function showEndPanel() {
-    $('endTitle').textContent = '¡Pedidos entregados en Av. Larco!';
-    $('endText').textContent = `Entregaste los ${P.del} pedidos, juntaste ${P.eggs} huevos dorados y sumaste ${P.score} puntos. Siguiente parada: Chan Chan.`;
+    $('endTitle').textContent = '¡Salvaste la Navidad en Av. Larco!';
+    $('endText').textContent = `El pollo llegó a la tienda Noraves y ningún vecino se quedó sin su cena: ${P.del} pedidos entregados, ${P.eggs} huevos dorados y ${P.score} puntos. Siguiente parada: Chan Chan.`;
     $('end').hidden = false;
   }
   function updateWin() {
@@ -1039,7 +1056,7 @@
 
   function gameOver() {
     mode = 'over'; document.body.classList.remove('playing'); hideDialog();
-    $('endTitle').textContent = 'Los nomos antinavidad te ganaron esta vez';
+    $('endTitle').textContent = 'Los nomos antinavidad se salieron con la suya… por ahora';
     $('endText').textContent = `Llevabas ${P.del} pedidos entregados. Consejo: un pollo bien lanzado deja mareado a un nomo, y la pistola los congela.`;
     $('end').hidden = false;
   }
