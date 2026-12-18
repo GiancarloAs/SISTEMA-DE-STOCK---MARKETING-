@@ -382,7 +382,7 @@
       { const B = ents.boss; if (s.life > 0 && B.st === 'fight' && Math.abs(s.x - B.x) < 40 && s.y > B.y - 118 && s.y < B.y) {
         s.life = 0;
         if (s.k === 'ice') { if (!B.frz) { B.frz = 110; SFX.freeze(); iceBlast(B.x, B.y - 60, 1.2); bossHit(1, '¡CONGELADO!'); } }
-        else bossHit(1, '¡PLAF!');
+        else { pop(B.x, B.y - 140, '¡NI LE HACE COSQUILLAS!', '#ffffff'); burst(s.x, s.y, '#ffe3d6', 6); beep(500, 300, 0.1, 'triangle', 0.05); if (!B.packTip) { B.packTip = 1; say(null, 'El pollo no le hace daño al rey. ¡Congélalo con la pistola o salta sobre su corona!', 2600); } }
       } }
       if (s.k === 'pack') {
         { const R = ents.runner; if (!R.done && (R.ph === 'road' || R.ph === 'help') && s.life > 0 && Math.abs(s.x - R.x) < 28 && s.y > R.y - 96 && s.y < R.y) { s.life = 0; runnerDelivered(R); } }
@@ -535,7 +535,7 @@
     if (mo) return P.gun ? [['ice', 'Frena la mototaxi'], ['jump', 'O sáltala']] : [['jump', 'Salta la mototaxi']];
     const BO = ents.boss;
     if (ents.heartDrop && Math.abs(ents.heartDrop.x - P.x) < 300) return [[dir(ents.heartDrop), 'Recoge el corazón']];
-    if (BO.st === 'fight' && Math.abs(BO.x - P.x) < 420) return P.gun ? [['ice', 'Congela al rey'], ['throw', 'Lánzale pollo'], ['jump', 'Salta a su corona']] : [['throw', 'Lánzale pollo'], ['jump', 'Salta a su corona']];
+    if (BO.st === 'fight' && Math.abs(BO.x - P.x) < 420) return P.gun ? [['ice', 'Congela al rey'], ['jump', 'Salta a su corona']] : [['jump', 'Salta a su corona']];
     const RU = ents.runner;
     if (!RU.done && (RU.ph === 'road' || RU.ph === 'help') && near(RU, 300)) return (RU.x - P.x) * P.face < 0 ? [[dir(RU), 'Mira a la vecina'], ['throw', 'Lánzale el pollo']] : [['throw', 'Lánzale el pollo']];
     const cu = ents.customers.find(c => !c.done && near(c, 260));
