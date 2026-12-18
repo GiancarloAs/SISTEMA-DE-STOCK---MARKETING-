@@ -7,6 +7,10 @@
 <style>
   @font-face { font-family: 'Pixelify Sans'; font-weight: 400; font-display: swap; src: url(fonts/pixelify-sans-latin-400-normal.woff2) format('woff2'); }
   @font-face { font-family: 'Pixelify Sans'; font-weight: 700; font-display: swap; src: url(fonts/pixelify-sans-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 500; font-display: swap; src: url(fonts/poppins-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url(fonts/poppins-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 700; font-display: swap; src: url(fonts/poppins-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Poppins'; font-weight: 800; font-display: swap; src: url(fonts/poppins-latin-800-normal.woff2) format('woff2'); }
   :root { --azul: #0d11b5; --noche: #060970; --amarillo: #ffd300; --naranja: #ffa700; --hielo: #8fd3ff; --tinta: #120f3d; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--noche); color: #fff; font-family: 'Pixelify Sans', system-ui, sans-serif; overflow: hidden;
@@ -29,6 +33,21 @@
   button.cta:active { transform: translateY(3px); box-shadow: 0 1px 0 #b88a12, 0 0 0 3px var(--tinta); }
   button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 
+  /* globos de diálogo sobre el canvas (texto nítido en Poppins) */
+  #stage { container-type: size; }
+  #bubbles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+  .bub { position: absolute; transform: translate(-50%, -100%); max-width: 28cqh; padding: .55em .95em .6em; border-radius: 1.1em;
+    font: 600 2.35cqh/1.22 'Poppins', system-ui, sans-serif; text-align: center; letter-spacing: -.01em;
+    background: #fff; color: #1d3aa8; border: .18cqh solid #120f3d; box-shadow: 0 .45cqh 0 rgba(18,15,61,.35), 0 .9cqh 1.6cqh rgba(0,0,0,.18);
+    white-space: normal; width: max-content; }
+  .bub::after { content: ''; position: absolute; left: 50%; bottom: -1.15cqh; width: 1.9cqh; height: 1.9cqh; background: inherit;
+    border-right: inherit; border-bottom: inherit; transform: translateX(-50%) rotate(45deg); border-bottom-right-radius: .35cqh; }
+  .bub.nomo { background: #233a1b; color: #eaffd6; border-color: #0d1a09; font-weight: 700; }
+  .bub.shout { background: #ffd300; color: #1d3aa8; font-weight: 800; font-size: 2.8cqh; letter-spacing: .02em; padding: .35em .9em .4em;
+    animation: bubShake .32s steps(2) infinite; }
+  @keyframes bubShake { 0% { transform: translate(-50%, -100%) rotate(-3deg); } 100% { transform: translate(-50%, -100%) rotate(3deg); } }
+  #dialog, #dialog p { font-family: 'Poppins', system-ui, sans-serif; }
+  #dlgWho { font-family: 'Poppins', system-ui, sans-serif; }
   #dialog { position: absolute; left: 3%; right: 3%; bottom: 4%; min-height: 22%; display: flex; gap: 2.5%; align-items: center;
     background: var(--noche); border: 3px solid var(--amarillo); box-shadow: 0 0 0 3px var(--tinta); padding: 1.6% 2.4%; }
   #dialog.toast { top: 17%; bottom: auto; left: 22%; right: 22%; min-height: 0; padding: .5em 1em; justify-content: center; text-align: center;
@@ -132,6 +151,7 @@
 <div id="wrap">
 <div id="stage">
   <canvas id="game" width="960" height="540" aria-label="Juego Norman y la bolsa mágica"></canvas>
+  <div id="bubbles" aria-hidden="true"></div>
   <div id="loading" class="panel">Cargando…</div>
 
   <div id="title" class="panel" hidden>

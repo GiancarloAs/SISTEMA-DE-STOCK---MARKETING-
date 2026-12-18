@@ -748,7 +748,23 @@
     ents.heartDrop = { x: R.x, y: R.y - 70, vx: (P.x < R.x ? -1.4 : 1.4), vy: -5, t: 0 };   // suelta un corazón de vida extra
     pop(R.x, R.y - 130, '¡GRACIAS, NORMAN!', '#ff9fb4'); burst(R.x, R.y - 60, '#ff7b8c', 16);
   }
-  function talkBubble(x, y, text, tint) {   // globo redondeado con texto en varias líneas
+  // globos en el DOM: se acumulan por cuadro y se sincronizan tras dibujar
+  let bubQ = [];
+  const bubPool = [];
+  function queueBubble(x, y, text, cls) { bubQ.push({ x, y, text, cls }); }
+  function syncBubbles() {
+    const host = document.getElementById('bubbles'); if (!host) return;
+    bubQ.forEach((b, i) => {
+      let el = bubPool[i]; if (!el) { el = document.createElement('div'); host.appendChild(el); bubPool[i] = el; }
+      if (el.textContent !== b.text) el.textContent = b.text;
+      const cn = 'bub ' + (b.cls || ''); if (el.className !== cn) el.className = cn;
+      el.style.display = ''; el.style.left = ((b.x - camX) / VW * 100).toFixed(2) + '%'; el.style.top = (b.y / VH * 100).toFixed(2) + '%';
+    });
+    for (let i = bubQ.length; i < bubPool.length; i++) bubPool[i].style.display = 'none';
+    bubQ = [];
+  }
+  function talkBubble(x, y, text, tint) { queueBubble(x, y, text, tint === '#1d3aa8' ? '' : 'nomo'); }
+  function talkBubbleCanvas(x, y, text, tint) {   // globo redondeado con texto en varias líneas
     ctx.save(); ctx.font = '700 13px "Pixelify Sans", monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
     const words = text.split(' '), lines = []; let cur = '';
     words.forEach(w => { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > 150 && cur) { lines.push(cur); cur = w; } else cur = t; });
@@ -762,7 +778,8 @@
     ctx.fillStyle = tint || '#120f3d'; lines.forEach((l, i) => ctx.fillText(l, x0 + 8, y0 + 6 + i * 15));
     ctx.restore();
   }
-  function shoutBubble(x, y, text) {      // globo de grito con picos, borde oscuro y cola hacia la cabeza
+  function shoutBubble(x, y, text) { queueBubble(x, y, text, 'shout'); }
+  function shoutBubbleCanvas(x, y, text) {      // globo de grito con picos, borde oscuro y cola hacia la cabeza
     ctx.save(); ctx.font = '700 16px "Pixelify Sans", monospace'; ctx.textBaseline = 'middle';
     const w = Math.ceil(ctx.measureText(text).width) + 22, h = 28, x0 = Math.round(x - w / 2), y0 = Math.round(y - h);
     const jig = (frame >> 3) % 2;
@@ -1326,6 +1343,8 @@
     if (mode === 'title') drawTitle();
     else { drawWorld(); if (mode !== 'intro') drawHUD(); if (mode === 'win' && W) drawWin(); }
     document.querySelectorAll('[data-k=ice]').forEach(b => b.classList.toggle('locked', !P.gun));
+    if (mode !== 'play' && mode !== 'talk') bubQ = [];
+    syncBubbles();
     updateHint();
     requestAnimationFrame(loop);
   }
