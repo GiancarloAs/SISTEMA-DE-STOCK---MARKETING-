@@ -1063,6 +1063,23 @@
       }
       if (P.ovh > 0) { ctx.fillStyle = '#120f3d'; ctx.fillRect(133, 63, 52, 8); ctx.fillStyle = '#ff9a6a'; ctx.fillRect(134, 64, Math.round(50 * (1 - P.ovh / 180)), 6); }
     }
+    // Objetivos (pequeños, arriba a la izquierda)
+    {
+      const bossDone = !bossAlive(), objs = [
+        [P.del >= NEED, 'Entrega pollo a los vecinos ' + P.del + '/' + NEED],
+        [bossDone, 'Vence al Rey de los Nomos'],
+        [false, 'Llega a la tienda Noraves']];
+      ctx.fillStyle = 'rgba(18,15,61,0.72)'; ctx.fillRect(12, 80, 226, 62);
+      ctx.fillStyle = '#ffd300'; ctx.fillRect(12, 80, 3, 62);
+      objs.forEach(([ok, t], i) => {
+        const y = 86 + i * 18;
+        ctx.fillStyle = ok ? '#7be07b' : '#ffffff'; ctx.fillRect(22, y + 4, 8, 8);
+        if (!ok) { ctx.fillStyle = 'rgba(18,15,61,0.9)'; ctx.fillRect(24, y + 6, 4, 4); }
+        ctx.font = '700 12px "Pixelify Sans", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillStyle = ok ? '#7be07b' : '#ffffff'; ctx.fillText(t, 36, y + 1);
+        if (ok) { ctx.fillStyle = '#7be07b'; ctx.fillRect(36, y + 8, ctx.measureText(t).width, 1); }
+      });
+    }
     // Etapa
     hudText('STAGE 1-1', VW / 2, 12, 26, '#ffffff', 'center');
     hudText('TRUJILLO · AV. LARCO', VW / 2, 44, 15, '#ffd300', 'center');
@@ -1105,8 +1122,7 @@
       { run: s => { sc.truckShake = true; if (s.t % 5 === 0) burst(ents.truck.x + 40 + Math.random() * 150, GY - 40 - Math.random() * 90, ['#ffd300', '#ffffff', '#ffa700'][s.t % 3], 3); if (s.t > 70) { sc.truckShake = false; return true; } } },
       { run: s => { if (s.t === 1) { sc.doorOpen = true; N.show = true; N.alpha = 1; N.img = 'norman_idle'; N.x = 160; N.flip = false; burst(160, GY - 40, '#ffd300', 26); SFX.deliver(); } if (s.t > 30) { sc.doorOpen = false; return true; } } },
       { say: ['Norman', 'Uniforme puesto. Todo el pollo del camión entró en mi bolsa mágica de Noraves. ¡Ahora a la tienda de Larco!'] },
-      { say: [null, 'Pero los nomos antinavidad no quieren que la Navidad salga bien: andan por la avenida para robarse el pollo y cerrarle el paso a Norman.'] },
-      { say: [null, 'Misión: en el camino, 4 vecinos esperan su pollo (una anda corriendo y pidiendo ayuda). Entrégaselos y lleva la bolsa mágica hasta la tienda Noraves.'] },
+      { say: [null, 'Pero los nomos antinavidad no quieren que la Navidad salga bien… ¡y harán todo para detener a Norman!'] },
     ];
     sc.update = () => {
       const st = steps[sc.step]; if (!st) { sc.done = true; return; }
