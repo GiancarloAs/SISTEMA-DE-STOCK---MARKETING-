@@ -702,7 +702,7 @@
   function normanFrame() {
     if (P.gun) {
       if (P.act > 0 && P.actK === 'fire') return 'arma_gshoot';
-      if (!P.onG) return P.vy < -4 ? 'arma_gj2' : 'arma_gj3';
+      if (!P.onG) return P.vy < -6 ? 'arma_gj1' : P.vy < -1.5 ? 'arma_gj2' : 'arma_gj3';
       if (P.land > 0) return 'arma_gland';
       if (Math.abs(P.vx) > 0.3) return 'arma_gw' + (Math.floor(P.anim) % 8);
       return 'arma_gw2';
