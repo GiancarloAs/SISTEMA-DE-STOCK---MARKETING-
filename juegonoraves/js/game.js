@@ -584,7 +584,8 @@
     B.hp = Math.max(0, B.hp - dmg); B.flash = 14; SFX.stomp(); P.score += 40 * dmg;
     pop(B.x, B.y - 140, txt, '#ffd300'); burst(B.x, B.y - 70, '#ffd34d', 10);
     if (B.hp <= 0) {
-      B.st = 'down'; B.t = 0; B.frz = 0; ents.coals = []; P.score += 500; shake = 14; SFX.deliver();
+      B.st = 'down'; B.t = 0; B.frz = 0; ents.coals = [];
+      ents.dogs.forEach(d => { if (d.minion && d.st !== 'gone') { d.st = 'flee'; d.vx = (d.x < B.x ? -1 : 1) * 3; d.vy = -5; } }); P.score += 500; shake = 14; SFX.deliver();
       say(null, '¡Venciste al Rey de los Nomos! Quedó mareado y la tienda Noraves está libre.', 3000);
     }
   }
@@ -615,6 +616,16 @@
       }
     }
     if (B.land > 0) B.land--;
+    // refuerzos: un nomo normal entra por un lado cada 3 segundos
+    if (mode === 'play') {
+      B.spawnT = (B.spawnT || 0) + 1;
+      const alive = ents.dogs.filter(d => d.minion && d.st !== 'gone' && d.st !== 'flee').length;
+      if (B.spawnT >= 180 && alive < 5) {
+        B.spawnT = 0; B.side = !B.side;
+        const fromL = B.side, x = fromL ? camX - 40 : camX + VW + 40;
+        ents.dogs.push({ x, y: GY, min: 2980, max: 4000, sp: 1.4 + Math.random() * 0.5, vx: (fromL ? 1 : -1) * 1.6, st: 'walk', t: 0, frz: 0, minion: true });
+      }
+    }
     if (B.frz > 0) { B.frz--; return; }
     if (!B.air) B.face = P.x < B.x ? -1 : 1;
     if (B.hp <= rageAt && !B.rage) { B.rage = true; shake = 12; say('Rey de los Nomos', '¡Grrr! ¡Ahora sí, LLUVIA DE CARBÓN MÁGICO!', 2200); }
