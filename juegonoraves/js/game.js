@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -97,7 +97,8 @@
 
   /* ================= SUELO POR CAPAS ================= */
   // tres bandas que se repiten sin cortes + líneas de carril + piezas de detalle en su propia capa
-  const SUELO_Y = 405 - 27;            // borde superior de la vereda de arriba (pantalla)
+  const SUELO_Y = 405 - 27;
+  const SIDE_Y = 414;                  // pies de quien camina por la vereda de enfrente            // borde superior de la vereda de arriba (pantalla)
   function drawGround(x0, x1) {
     let y = SUELO_Y;
     for (const k of ['sueloArriba', 'sueloPista', 'sueloAbajo']) {
@@ -196,6 +197,7 @@
 
   /* ================= NIVEL: AV. LARCO ================= */
   const COLS = 126;
+  const NEED = 4;   // 3 vecinos + la vecina que corre
   const SPLIT = 2400, EXT = 1200;   // tramo nuevo de avenida insertado antes de la tienda
   let grid, ents;
   function buildLevel() {
@@ -219,6 +221,7 @@
         ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2450 + i * 40, max: 3080 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 })), { x: 110 * T, min: 106 * T + 16, max: 113 * T, sp: 1.5 }]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
       bus: { x: BUS_X, triggered: false },
+      runner: { x: 520, y: SIDE_Y, vx: 2.1, ph: 'side', t: 0, vy: 0, air: false, done: false },
       motos: [],
       motoTriggered: false,
       eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [87, 2.6], [89.5, 2.4], [92, 2.4], [103.5, 6], [104.5, 5.5], [108.5, 4.2], [109.5, 4.2], [108, 7], [109, 6.5]]
@@ -367,6 +370,7 @@
       if (s.k === 'ice') { s.t++; if (s.t % 2 === 0) parts.push({ k: 'flake', x: s.x - s.vx * 2, y: s.y + (Math.random() - 0.5) * 10, vx: -s.vx * 0.05, vy: (Math.random() - 0.5) * 0.8, t: 0, life: 18 + Math.random() * 12 }); }
       if (solid(tileAt(s.x, s.y))) { s.life = 0; if (s.k === 'ice') iceBlast(s.x, s.y, 0.6); else burst(s.x, s.y, '#ffa700', 6); }
       if (s.k === 'pack') {
+        { const R = ents.runner; if (!R.done && (R.ph === 'road' || R.ph === 'help') && s.life > 0 && Math.abs(s.x - R.x) < 28 && s.y > R.y - 96 && s.y < R.y) { s.life = 0; runnerDelivered(R); } }
         ents.customers.forEach(c => {
           if (!c.done && Math.abs(s.x - c.x) < 26 && s.y > c.y - 88 && s.y < c.y) {
             c.done = true; c.t = 0; s.life = 0; P.del++; P.score += 100; SFX.deliver();
@@ -422,6 +426,7 @@
         else if (d.st !== 'attack') hurt(d.x);
       }
     });
+    updateRunner();
     // micro chocado tomado por los nomos
     const bu = ents.bus;
     if (!bu.triggered && P.x > bu.x - 470) { bu.triggered = true; bu.t = 0; shake = 8; SFX.hurt(); say(null, '¡Cuidado! ¡Los nomos tomaron el micro!', 2400); }
@@ -471,8 +476,8 @@
     // tienda (meta)
     const st = ents.store;
     if (P.x > st.x + 20 && P.x < st.x + 124 && P.onG) {
-      if (P.del >= 3) return finishLevel();
-      if (!msg || msg.kind !== 'store') { say(null, 'Te faltan ' + (3 - P.del) + ' pedidos por entregar. Lanza el pollo beneficiado con la tecla X a los vecinos que lo esperan.', 2600); msg && (msg.kind = 'store'); }
+      if (P.del >= NEED) return finishLevel();
+      if (!msg || msg.kind !== 'store') { say(null, 'Te faltan ' + (NEED - P.del) + ' pedidos por entregar. Lanza el pollo beneficiado con la tecla X a los vecinos que lo esperan.', 2600); msg && (msg.kind = 'store'); }
     }
 
     // cámara
@@ -499,6 +504,8 @@
     if (en) return P.gun ? [['ice', 'Congela al nomo'], ['jump', 'O sáltale encima']] : [['throw', 'Lánzale pollo'], ['jump', 'O sáltale encima']];
     const mo = ents.motos.find(m => !m.frz && Math.abs(m.x - P.x) < 320);
     if (mo) return P.gun ? [['ice', 'Frena la mototaxi'], ['jump', 'O sáltala']] : [['jump', 'Salta la mototaxi']];
+    const RU = ents.runner;
+    if (!RU.done && (RU.ph === 'road' || RU.ph === 'help') && near(RU, 300)) return (RU.x - P.x) * P.face < 0 ? [[dir(RU), 'Mira a la vecina'], ['throw', 'Lánzale el pollo']] : [['throw', 'Lánzale el pollo']];
     const cu = ents.customers.find(c => !c.done && near(c, 260));
     if (cu) return (cu.x - P.x) * P.face < 0 ? [[dir(cu), 'Mira al vecino'], ['throw', 'Entrega el pollo']] : [['throw', 'Entrega el pollo']];
     if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 170 && P.face > 0)) return [['jump', 'Salta el hueco']];
@@ -507,7 +514,7 @@
     if (ents.gunDrop) return [[dir(ents.gunDrop), 'Recoge la pistola']];
     const lo = ents.loose.find(l => !l.got && near(l, 160));
     if (lo) return [[dir(lo), 'Recoge el pollo']];
-    if (P.del >= 3 && ents.store.x - P.x < 400) return [['right', 'Entra a la tienda']];
+    if (P.del >= NEED && ents.store.x - P.x < 400) return [['right', 'Entra a la tienda']];
     return null;
   }
   let hintKey = '';
@@ -538,6 +545,53 @@
 
   /* ================= DIBUJO ================= */
   function draw(img, x, y, flip) { const c = IMG[img + (flip ? '_L' : '')]; if (c) ctx.drawImage(c, Math.round(x), Math.round(y)); return c; }
+  /* ---- vecina que corre: vereda de enfrente → pista a mitad del nivel ---- */
+  function runnerHop(R) { R.air = true; R.vy = -5.2; }
+  function updateRunner() {
+    const R = ents.runner; R.t++;
+    if (R.ph === 'side') {
+      R.x += R.vx; if (R.x < 260 || R.x > 1980) { R.vx *= -1; R.x = Math.max(260, Math.min(1980, R.x)); }
+      if (P.x > COLS * T / 2) {                       // mitad del nivel: baja a la pista
+        R.ph = 'drop'; R.t = 0; R.x = P.x + 430; R.vx = 0; R.vy = -4; R.y = SIDE_Y;
+      }
+      return;
+    }
+    if (R.ph === 'drop') {
+      R.vy += 0.3; R.y += R.vy; R.x += 0.6;
+      if (R.y >= GY && R.vy > 0) { R.y = GY; R.ph = 'help'; R.t = 0; pop(R.x, GY - 120, '¡AUXILIO!', '#ffffff'); say(null, '¡Una vecina se quedó sin pollo! Alcánzala y lánzale uno.', 2400); }
+      return;
+    }
+    if (R.ph === 'kiss') return;
+    if (R.ph === 'help') { if (R.t > 75) { R.ph = 'road'; R.t = 0; R.vx = 2.3; } return; }
+    if (R.ph === 'road') {
+      // salta ligeramente los huecos
+      if (!R.air && ents.gaps.some(([a, b]) => { const L = a * T - 34, Rr = (b + 1) * T + 34; return R.vx > 0 ? R.x + 10 >= L && R.x < L + 6 : R.x - 10 <= Rr && R.x > Rr - 6; })) runnerHop(R);
+      if (R.air) { R.vy += 0.2; R.y += R.vy; if (R.y >= GY) { R.y = GY; R.vy = 0; R.air = false; } }
+      R.x += R.vx;
+      if (!R.air && (R.x > 3560 || R.x < 2170)) { R.vx *= -1; R.x = Math.max(2170, Math.min(3560, R.x)); }
+      return;
+    }
+  }
+  function runnerDelivered(R) {
+    R.ph = 'kiss'; R.t = 0; R.done = true; P.del++; P.score += 150; SFX.deliver();
+    pop(R.x, R.y - 130, '¡GRACIAS, NORMAN!', '#ff9fb4'); burst(R.x, R.y - 60, '#ff7b8c', 16);
+  }
+  function drawRunner(front) {
+    const R = ents.runner; if (!R) return;
+    const onRoad = R.ph !== 'side' && !(R.ph === 'drop' && R.y < SIDE_Y + 14);
+    if (onRoad !== front) return;
+    let f;
+    if (R.ph === 'side' || R.ph === 'road' || R.ph === 'drop') f = Math.floor(R.t / 6) % 4;
+    else if (R.ph === 'help') f = 4 + (Math.floor(R.t / 12) % 2);
+    else f = R.t < 50 ? 6 : 7;
+    const c = IMG['arma_corredora' + f]; if (!c) return;
+    const flip = R.vx < 0 && R.ph !== 'kiss';
+    const k = R.ph === 'side' ? 0.82 : R.ph === 'drop' ? 0.82 + 0.18 * Math.min(1, (R.y - SIDE_Y) / (GY - SIDE_Y)) : 1;
+    const bob = (R.ph === 'side' || R.ph === 'road') && !R.air ? (Math.floor(R.t / 6) % 2) * 2 : 0;
+    const w = Math.round(c.width * k), h = Math.round(c.height * k), im = IMG['arma_corredora' + f + (flip ? '_L' : '')];
+    ctx.drawImage(im, Math.round(R.x - w / 2), Math.round(R.y + 2 - h - bob), w, h);
+    if (R.ph === 'kiss' && IMG.heart) for (let i = 0; i < 2; i++) { const tt = (R.t + i * 40) % 80; ctx.globalAlpha = Math.max(0, 1 - tt / 80); ctx.drawImage(IMG.heart, Math.round(R.x + 22 + tt * 0.3), Math.round(R.y - 92 - tt * 0.6)); ctx.globalAlpha = 1; }
+  }
   function drawAnchored(img, x, y, flip) { const c = IMG[img]; if (!c) return; draw(img, x - c.width / 2, y - c.height, flip); }
 
   function drawWorld() {
@@ -556,6 +610,7 @@
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
     // autos estacionados detrás de Norman
+    drawRunner(false);
     ents.cars.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY - (k === 'micro' ? 26 : 34) - im.height); });
     // maquinaria de obra (plataformas)
     ents.machines.forEach(([k, x]) => { const im = IMG[k]; if (im) ctx.drawImage(im, x, GY + 4 - im.height); });
@@ -597,6 +652,7 @@
     ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 12, l.y - 42 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
     // huevos
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
+    drawRunner(true);
     // vecinos
     ents.customers.forEach(c => {
       const im = IMG[['vecina1', 'vecino2', 'vecina3'][c.k] + (c.done ? '_feliz' : '')];
@@ -794,7 +850,7 @@
     hudText(String(P.score).padStart(6, '0'), 356, 16, 18, '#ffd300', 'right');
     hudBar(84, 46, 150, 14, P.hearts / 3, '#ffd300');
     ctx.drawImage(IMG.drum, 252, 32, 18, 30);
-    hudText(P.del + '/3', 280, 41, 18, '#ffffff');
+    hudText(P.del + '/' + NEED, 280, 41, 18, '#ffffff');
     ctx.drawImage(IMG.egg0, 322, 40, 15, 18);
     hudText('' + P.eggs, 340, 41, 16, '#ffd34d');
     if (P.gun) ctx.drawImage(IMG.ice_gun, 44, 54, 34, 18);
@@ -832,7 +888,7 @@
       { run: s => { sc.truckShake = true; if (s.t % 5 === 0) burst(ents.truck.x + 40 + Math.random() * 150, GY - 40 - Math.random() * 90, ['#ffd300', '#ffffff', '#ffa700'][s.t % 3], 3); if (s.t > 70) { sc.truckShake = false; return true; } } },
       { run: s => { if (s.t === 1) { sc.doorOpen = true; N.show = true; N.alpha = 1; N.img = 'norman_idle'; N.x = 160; N.flip = false; burst(160, GY - 40, '#ffd300', 26); SFX.deliver(); } if (s.t > 30) { sc.doorOpen = false; return true; } } },
       { say: ['Norman', 'Uniforme puesto y bolsa mágica de Noraves lista. Esta bolsa nunca se vacía.'] },
-      { say: [null, 'Pero los nomos antinavidad andan sueltos por Av. Larco robándose el pollo de Nochebuena. Entrega 3 pedidos y llega a la tienda Noraves.'] },
+      { say: [null, 'Pero los nomos antinavidad andan sueltos por Av. Larco robándose el pollo de Nochebuena. Entrega 4 pedidos (¡una vecina anda corriendo por la avenida!) y llega a la tienda Noraves.'] },
     ];
     sc.update = () => {
       const st = steps[sc.step]; if (!st) { sc.done = true; return; }
