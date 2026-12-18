@@ -1222,7 +1222,6 @@
     const ox = -Math.round((frame * 0.5) % (IMG.fachadas.width - VW));
     ctx.drawImage(IMG.fachadas, ox, -OFF);
     drawGround(0, VW);
-    const c = IMG.norman_w2; ctx.drawImage(c, 700 - c.width / 2, GY - c.height + 2 + Math.round(Math.sin(frame / 20) * 2));
     const sx = (frame * 2.4) % (VW + 400) - 300; draw('arma_trineo' + ((frame >> 3) % 4), sx, 40 + Math.sin(frame / 14) * 6);
   }
   let last = 0, acc = 0;
