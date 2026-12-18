@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.hueco = 'img/hueco.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -228,7 +228,7 @@
     };
   }
   // hueco en la pista dibujado sobre cada tramo sin suelo
-  function holeOf(g) { const [a, b] = g, w = (b - a + 1) * T + 64, h = Math.round(w * 0.5); return { cx: (a + b + 1) * T / 2, w, h, top: GY - Math.round(h * 0.38) }; }
+  function holeOf(g) { const [a, b] = g, w = (b - a + 1) * T + 64, h = Math.round(w * 85 / 200); return { cx: (a + b + 1) * T / 2, w, h, top: GY - Math.round(h * 0.38) }; }
   const tileAt = (px, py) => {
     const c = Math.floor(px / T), r = Math.floor(py / T);
     if (c < 0) return 1; if (c >= COLS || r < 0 || r >= ROWS) return 0; return grid[r][c];
@@ -428,7 +428,18 @@
     }
     ents.motos.forEach(m => {
       m.t++;
+      // salta los huecos como rampa (antes cruzaba flotando)
+      if (m.vy === undefined) { m.vy = 0; m.air = false; }
+      if (m.air || m.y < GY) {
+        m.vy += 0.22; m.y += m.vy;
+        const over = ents.gaps.some(([a, b]) => m.x > a * T - 20 && m.x < (b + 1) * T + 20);
+        if (m.y >= GY && !over) { m.y = GY; m.vy = 0; m.air = false; shake = 4; for (let i = 0; i < 6; i++) smoke(m.x - 50 + i * 20, GY - 4); }
+        if (m.y > VH + 120) m.x = -999;
+      }
       if (m.frz > 0) { m.frz--; return; }
+      if (!m.air && m.vx < 0 && ents.gaps.some(([a, b]) => { const e = (b + 1) * T + 32; return m.x - 50 <= e && m.x - 50 > e - 8; })) {
+        m.air = true; m.vy = -6.8; beep(300, 700, 0.25, 'sawtooth', 0.05); for (let i = 0; i < 4; i++) smoke(m.x + 20 + i * 10, GY - 4);
+      }
       m.x += m.vx;
       if (Math.abs(m.x - P.x) < 52 && P.y > m.y - 80 && P.y - P.h < m.y) {
         if (P.vy > 1 && P.y < m.y - 60) { P.vy = -8; SFX.stomp(); } else hurt(m.x);
@@ -601,7 +612,10 @@
     });
     ents.motos.forEach(m => {
       const jit = m.frz > 0 ? 0 : ((m.t >> 1) % 2);
-      if (m.frz > 0) drawAnchored(IMG.mototaxi_hielo ? 'mototaxi_hielo' : 'arma_mototaxi', m.x + (m.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), m.y + 4, false); else drawAnchored('arma_mototaxi', m.x, m.y + 2 - jit, false);
+      const ang = m.air ? Math.max(-0.22, Math.min(0.28, -(m.vy || 0) * 0.04)) : 0;
+      ctx.save(); if (ang) { ctx.translate(m.x, m.y); ctx.rotate(ang); ctx.translate(-m.x, -m.y); }
+      if (m.frz > 0) drawAnchored(IMG.mototaxi_hielo ? 'mototaxi_hielo' : 'arma_mototaxi', m.x + (m.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), m.y + 4, false); else drawAnchored('arma_mototaxi', m.x, m.y + 2 - (m.air ? 0 : jit), false);
+      ctx.restore();
       if (!m.frz && m.t % 4 === 0) parts.push({ k: 'smoke', x: m.x + 52, y: m.y - 14, vx: 0.8, vy: -0.4, r: 3, t: 0, life: 30 });
     });
     // pistola caída
@@ -721,11 +735,13 @@
       const x = F.x0 + (H.cx - F.x0) * Math.min(1, t / 30), y = t < 12 ? GY : GY + (t - 12) * 1.4;
       ctx.save();
       if (t >= 24) { ctx.beginPath(); ctx.ellipse(H.cx, H.top + H.h * 0.5, H.w * 0.4, H.h * 0.38, 0, 0, 7); ctx.clip(); }
-      ctx.globalAlpha = t < 40 ? 1 : Math.max(0, 1 - (t - 40) / 24);
+      ctx.globalAlpha = t < 44 ? 1 : Math.max(0, 1 - (t - 44) / 20);
+      if (t > 16) ctx.filter = 'brightness(' + Math.max(0.35, 1 - (t - 16) / 50).toFixed(2) + ')';
       const w = c.width * k, h = c.height * k;
       if (flip) { ctx.translate(Math.round(x), 0); ctx.scale(-1, 1); ctx.drawImage(c, -w / 2, y - h, w, h); }
       else ctx.drawImage(c, Math.round(x - w / 2), Math.round(y - h), w, h);
       ctx.restore();
+      if (IMG.hueco_frente && t >= 12) ctx.drawImage(IMG.hueco_frente, Math.round(H.cx - H.w / 2), H.top, H.w, H.h);
       return;
     }
     if (P.inv > 0 && (P.inv >> 2) % 2) return;
