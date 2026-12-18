@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; FILES.paracaidas = 'img/paracaidas.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; FILES.paracaidas = 'img/paracaidas.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 6; i++) FILES['arma_reys' + i] = 'img/rey_salto' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -222,7 +222,7 @@
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
       bus: { x: BUS_X, triggered: false },
       heartDrop: null,
-      boss: { x: 3590, y: GY, hp: 8, max: 8, st: 'wait', t: 0, frz: 0, flash: 0, face: -1, vx: 0, vy: 0 },
+      boss: { x: 3590, y: GY, hp: 12, max: 12, st: 'wait', t: 0, frz: 0, flash: 0, face: -1, vx: 0, vy: 0 },
       coals: [],
       runner: { x: 520, y: SIDE_Y, vx: 2.1, ph: 'side', t: 0, vy: 0, air: false, done: false },
       motos: [],
@@ -454,7 +454,7 @@
       }
     }
     // el rey bloquea el paso a la tienda
-    if (bossAlive() && ents.boss.st === 'fight' && P.x > ents.boss.x - 40 && P.y > ents.boss.y - 100) { P.x = ents.boss.x - 40; if (P.vx > 0) P.vx = 0; }
+    if (bossAlive() && ents.boss.st === 'fight' && P.x > 3640) { P.x = 3640; if (P.vx > 0) P.vx = 0; if (!msg) say(null, 'El Rey de los Nomos no te deja entrar. ¡Véncelo primero!', 1800); }
     // micro chocado tomado por los nomos
     const bu = ents.bus;
     if (!bu.triggered && P.x > bu.x - 470) { bu.triggered = true; bu.t = 0; shake = 8; SFX.hurt(); say(null, '¡Cuidado! ¡Los nomos tomaron el micro!', 2400); }
@@ -603,33 +603,63 @@
     }
     if (B.st === 'flee') { B.x += B.vx; B.y += B.vy; B.vy += 0.4; if (B.y > VH + 140) B.st = 'gone'; return; }
     if (B.st !== 'fight') return;
-    B.face = P.x < B.x ? -1 : 1;
+    const AX0 = 3360, AX1 = 3660, rageAt = Math.round(B.max / 3);
+    // física vertical (también si está congelado en el aire)
+    if (B.air) {
+      B.vy += 0.45; B.y += B.vy; if (!(B.frz > 0)) B.x += B.vx; B.x = Math.max(AX0, Math.min(AX1, B.x));
+      if (B.y >= GY && B.vy > 0) {
+        B.y = GY; B.air = false; B.vy = 0; B.vx = 0; B.land = 14; shake = 8; beep(120, 50, 0.25, 'square', 0.08);
+        for (let i = 0; i < 8; i++) smoke(B.x - 60 + i * 17, GY - 6);
+        if (P.onG && Math.abs(P.x - B.x) < 140) hurt(B.x);          // onda de choque al caer
+        if (B.act === 'jump') { B.act = 'move'; B.at = 0; B.tx = AX0 + Math.random() * (AX1 - AX0); }
+      }
+    }
+    if (B.land > 0) B.land--;
     if (B.frz > 0) { B.frz--; return; }
-    if (B.hp <= 3 && !B.rage) { B.rage = true; B.t = 0; shake = 12; say('Rey de los Nomos', '¡Grrr! ¡Ahora sí, LLUVIA DE CARBÓN MÁGICO!', 2200); }
-    if (B.rage) {      // furia: carga el puño y lanza un abanico de carbones encendidos
-      const r = B.t % 230;
-      if (r === 100) {
+    if (!B.air) B.face = P.x < B.x ? -1 : 1;
+    if (B.hp <= rageAt && !B.rage) { B.rage = true; shake = 12; say('Rey de los Nomos', '¡Grrr! ¡Ahora sí, LLUVIA DE CARBÓN MÁGICO!', 2200); }
+    B.act = B.act || 'move'; B.at = (B.at || 0) + 1; if (B.dodgeCd > 0) B.dodgeCd--;
+    const jumpNow = () => { B.act = 'jump'; B.at = 0; B.walking = false; };
+    // esquiva: si viene un pollo o un disparo, a veces salta
+    if (B.act === 'move' && !B.air && !(B.dodgeCd > 0) && shots.some(sh => Math.sign(B.x - sh.x) === Math.sign(sh.vx) && Math.abs(B.x - sh.x) < 150 && Math.abs(sh.y - (B.y - 60)) < 80)) {
+      B.dodgeCd = 90; if (Math.random() < (B.rage ? 0.6 : 0.4)) jumpNow();
+    }
+    if (B.act === 'move') {
+      const sp = B.rage ? 2.3 : B.hp <= B.max / 2 ? 2 : 1.7;
+      if (B.tx === undefined) B.tx = AX0 + Math.random() * (AX1 - AX0);
+      const dx = B.tx - B.x;
+      if (Math.abs(dx) > 4) { B.x += Math.sign(dx) * sp; B.walking = true; B.face = Math.sign(dx); } else B.walking = false;
+      B.x = Math.max(AX0, Math.min(AX1, B.x));
+      if (Math.abs(dx) <= 4 || B.at > 100) {
+        B.at = 0; B.walking = false; const near = Math.abs(P.x - B.x) < 170, r = Math.random();
+        if (near && r < 0.6) jumpNow();
+        else if (B.rage && r < 0.55) B.act = 'rage';
+        else if (r < 0.3) jumpNow();
+        else if (r < 0.75) B.act = 'throw';
+        else B.tx = AX0 + Math.random() * (AX1 - AX0);
+      }
+    } else if (B.act === 'throw') {
+      if (B.at === 56) {   // suelta el carbón en arco hacia Norman (dos si está herido)
+        const n = B.hp <= B.max / 2 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          const x0 = B.x + B.face * 40, y0 = B.y - 92, tt = 46 + i * 14, tx = P.x + P.vx * 20 * i;
+          ents.coals.push({ x: x0, y: y0, vx: (tx - x0) / tt, vy: (P.y - 30 - y0 - 0.15 * tt * tt) / tt, t: 0 });
+        }
+        beep(220, 90, 0.18, 'sawtooth', 0.06);
+      }
+      if (B.at >= 90) { B.act = 'move'; B.at = 0; B.tx = AX0 + Math.random() * (AX1 - AX0); }
+    } else if (B.act === 'rage') {
+      if (B.at === 100) {
         shake = 10; beep(160, 60, 0.35, 'sawtooth', 0.08);
         for (let i = 0; i < 6; i++) ents.coals.push({ x: B.x + B.face * 52, y: B.y - 78, vx: B.face * (2.6 + i * 0.85), vy: -5.2 + i * 0.6 + Math.random() * 0.4, t: 0, fire: true });
       }
-      if (r > 160 && r < 220) { const dx = P.x - B.x; if (Math.abs(dx) > 150) { B.x += Math.sign(dx) * 1.1; B.walking = true; } else B.walking = false; B.x = Math.max(3440, Math.min(3640, B.x)); } else B.walking = false;
-      if (Math.abs(P.x - B.x) < 40 && P.y > B.y - 112 && P.y - P.h < B.y) {
-        if (P.vy > 1 && P.y < B.y - 96) { P.vy = -9; bossHit(2, '¡EN LA CORONA!'); } else hurt(B.x);
-      }
-      return;
+      if (B.at >= 160) { B.act = 'move'; B.at = 0; B.tx = AX0 + Math.random() * (AX1 - AX0); }
+    } else if (B.act === 'jump') {
+      if (B.at === 10 && !B.air) { B.air = true; B.vy = -10.5; B.vx = Math.max(-4.2, Math.min(4.2, (P.x - B.x) / 50)); B.face = Math.sign(B.vx) || B.face; beep(300, 600, 0.15, 'square', 0.05); }
     }
-    // ciclo: camina hacia Norman → saca carbón → lanza
-    const c = B.t % 200;
-    if (c < 70) { const dx = P.x - B.x; if (Math.abs(dx) > 150) { B.x += Math.sign(dx) * 0.9; B.walking = true; } else B.walking = false; B.x = Math.max(3440, Math.min(3640, B.x)); }
-    else B.walking = false;
-    if (c === 150) {   // suelta el carbón en arco hacia Norman
-      const x0 = B.x + B.face * 40, y0 = B.y - 92, tt = 46;
-      ents.coals.push({ x: x0, y: y0, vx: (P.x - x0) / tt, vy: (P.y - 30 - y0 - 0.15 * tt * tt) / tt, t: 0 });
-      beep(220, 90, 0.18, 'sawtooth', 0.06);
-    }
-    // contacto
+    // contacto: salto en la corona o golpe
     if (Math.abs(P.x - B.x) < 40 && P.y > B.y - 112 && P.y - P.h < B.y) {
-      if (P.vy > 1 && P.y < B.y - 96) { P.vy = -9; bossHit(2, '¡EN LA CORONA!'); }
+      if (P.vy > 1 && P.y < B.y - 96 && !(B.air && B.vy < 0)) { P.vy = -9; bossHit(2, '¡EN LA CORONA!'); }
       else hurt(B.x);
     }
   }
@@ -643,14 +673,16 @@
   }
   function drawBoss() {
     const B = ents.boss; if (B.st === 'gone') return;
-    const c = B.t % 200; let key;
-    const r = B.t % 230, wk = B.hp <= B.max / 2 ? 'arma_reywh' : 'arma_reyw';   // a mitad de vida camina golpeado
+    let key; const at = B.at || 0;
+    const wk = B.hp <= B.max / 2 ? 'arma_reywh' : 'arma_reyw';   // a mitad de vida camina golpeado
     if (B.st === 'down' || B.st === 'flee') key = 'arma_reym' + (Math.floor(B.t / 6) % 8);
-    else if (B.rage && B.st === 'fight' && !(B.frz > 0)) key = r < 30 ? 'arma_reyf0' : r < 55 ? 'arma_reyf1' : r < 80 ? 'arma_reyf2' : r < 100 ? 'arma_reyf3' : r < 125 ? 'arma_reyf4' : r < 150 ? 'arma_reyf5' : (B.walking ? wk + (Math.floor(B.t / 6) % 6) : 'arma_reyf6');
-    else if (B.st === 'wait' || B.frz > 0) key = 'arma_rey0';
-    else if (c < 70) key = B.walking ? wk + (Math.floor(B.t / 7) % 6) : 'arma_rey0';
-    else if (c < 100) key = 'arma_rey1'; else if (c < 122) key = 'arma_rey2'; else if (c < 140) key = 'arma_rey3';
-    else if (c < 150) key = 'arma_rey4'; else if (c < 166) key = 'arma_rey5'; else if (c < 186) key = 'arma_rey6'; else key = 'arma_rey0';
+    else if (B.st === 'wait') key = 'arma_rey0';
+    else if (B.air) key = B.vy < -5 ? 'arma_reys1' : B.vy < -1.5 ? 'arma_reys2' : B.vy < 2.5 ? 'arma_reys3' : 'arma_reys4';
+    else if (B.land > 0) key = 'arma_reys5';
+    else if (B.act === 'jump') key = 'arma_reys0';
+    else if (B.act === 'throw') key = at < 18 ? 'arma_rey1' : at < 34 ? 'arma_rey2' : at < 48 ? 'arma_rey3' : at < 56 ? 'arma_rey4' : at < 68 ? 'arma_rey5' : at < 84 ? 'arma_rey6' : 'arma_rey0';
+    else if (B.act === 'rage') key = at < 30 ? 'arma_reyf0' : at < 55 ? 'arma_reyf1' : at < 80 ? 'arma_reyf2' : at < 100 ? 'arma_reyf3' : at < 125 ? 'arma_reyf4' : at < 150 ? 'arma_reyf5' : 'arma_reyf6';
+    else key = B.walking ? wk + (Math.floor(B.t / 6) % 6) : (B.rage ? 'arma_reyf6' : 'arma_rey0');
     const flip = B.face < 0;
     if (B.frz > 0) { if (IMG.arma_reyhielo) drawAnchored('arma_reyhielo', B.x + (B.frz < 40 ? ((frame >> 1) % 2 ? 1 : -1) : 0), B.y + 6, flip); else frozen(key, B.x, B.y + 2, flip, B.frz, 90, 120); }
     else if (!(B.flash > 0 && (B.flash >> 1) % 2)) { if (B.st === 'down' && B.t > 160) ctx.globalAlpha = Math.max(0, 1 - (B.t - 160) / 20); drawAnchored(key, B.x, B.y + 2, flip); ctx.globalAlpha = 1; }
