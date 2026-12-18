@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -333,7 +333,7 @@
     if (take('ice')) {
       if (P.gun && P.act <= 0) {
         P.act = 18; P.actK = 'fire'; SFX.ice();
-        shots.push({ k: 'ice', x: P.x + P.face * 58, y: P.y - 34, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
+        shots.push({ k: 'ice', x: P.x + P.face * 44, y: P.y - 38, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
         parts.push({ k: 'ring', x: P.x + P.face * 58, y: P.y - 34, t: 0, life: 14 });
         for (let i = 0; i < 6; i++) parts.push({ k: 'flake', x: P.x + P.face * 58, y: P.y - 34, vx: P.face * (1 + Math.random() * 2), vy: (Math.random() - 0.5) * 3, t: 0, life: 20 + Math.random() * 10 });
       } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre sobre la aplanadora.', 2200);
@@ -643,6 +643,13 @@
   // rayo de hielo: núcleo blanco, halo celeste, punta de cristal y copo que gira
   function drawIceShot(s) {
     const d = Math.sign(s.vx), x = Math.round(s.x), y = Math.round(s.y);
+    const R = IMG.arma_rayo;
+    if (R) {   // rayo de hielo de la hoja Noraves; crece al salir del cañón
+      const k = Math.min(1, 0.45 + s.t * 0.11), w = Math.round(R.width * 0.85 * k), h = Math.round(R.height * 0.85 * k);
+      const c = d < 0 ? IMG.arma_rayo_L : R, tip = Math.round(w * 0.86);
+      ctx.drawImage(c, d > 0 ? x - tip : x - (w - tip), y - (h >> 1), w, h);
+      return;
+    }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 5; i >= 1; i--) { ctx.fillStyle = `rgba(90,190,255,${0.08 * (6 - i)})`; ctx.fillRect(x - d * (8 + i * 9), y - 2 - i, 10, 4 + i * 2); }
     ctx.restore();
