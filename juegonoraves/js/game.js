@@ -567,7 +567,7 @@
     draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
     if (!ch.open) { const by = Math.sin(frame / 10) * 2; ctx.globalAlpha = 0.5 + Math.sin(frame / 8) * 0.3; draw('ice_gun', ch.x - 22, ch.y - 74 + by); ctx.globalAlpha = 1; }
     // pollos sueltos para recoger
-    ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 18, l.y - 34 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
+    ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 12, l.y - 42 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
     // huevos
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
     // vecinos
@@ -598,7 +598,7 @@
     const g = ents.gunDrop; if (g && (g.t > 90 || (frame >> 2) % 2)) draw('ice_gun', g.x - 22, g.y - 22);
     // proyectiles
     shots.forEach(s => {
-      if (s.k === 'pack') draw('pack', s.x - 18, s.y - 18);
+      if (s.k === 'pack') draw('pack', s.x - 12, s.y - 21);
       else drawIceShot(s);
     });
     // Norman
@@ -753,7 +753,7 @@
     hudText('NORMAN', 84, 16, 18, '#ffffff');
     hudText(String(P.score).padStart(6, '0'), 356, 16, 18, '#ffd300', 'right');
     hudBar(84, 46, 150, 14, P.hearts / 3, '#ffd300');
-    ctx.drawImage(IMG.drum, 246, 38, 30, 22);
+    ctx.drawImage(IMG.drum, 252, 32, 18, 30);
     hudText(P.del + '/3', 280, 41, 18, '#ffffff');
     ctx.drawImage(IMG.egg0, 322, 40, 15, 18);
     hudText('' + P.eggs, 340, 41, 16, '#ffd34d');
@@ -1000,7 +1000,7 @@
       const b = document.createElement('canvas'); b.width = 48; b.height = 50; const bx = b.getContext('2d');
       bx.fillStyle = '#120f3d'; bx.beginPath(); bx.ellipse(24, 21, 23, 20, 0, 0, 7); bx.fill(); bx.beginPath(); bx.moveTo(14, 36); bx.lineTo(10, 49); bx.lineTo(26, 38); bx.fill();
       bx.fillStyle = '#ffffff'; bx.beginPath(); bx.ellipse(24, 21, 21, 18, 0, 0, 7); bx.fill(); bx.beginPath(); bx.moveTo(15, 35); bx.lineTo(12, 46); bx.lineTo(24, 37); bx.fill();
-      bx.imageSmoothingEnabled = false; bx.drawImage(IMG.pollo, 24 - 16, 21 - 16, 32, 32);
+      bx.imageSmoothingEnabled = false; { const ph = 30, pw = Math.round(IMG.pollo.width * ph / IMG.pollo.height); bx.drawImage(IMG.pollo, 24 - (pw >> 1), 21 - 15, pw, ph); }
       both('bubble', b);
     }
     $('icoPollo').src = 'img/pollo.png';
