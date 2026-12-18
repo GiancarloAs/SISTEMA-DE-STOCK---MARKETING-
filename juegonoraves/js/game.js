@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES.carbon = 'img/carbon.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES.carbon = 'img/carbon.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -568,14 +568,16 @@
     pop(B.x, B.y - 140, txt, '#ffd300'); burst(B.x, B.y - 70, '#ffd34d', 10);
     if (B.hp <= 0) {
       B.st = 'down'; B.t = 0; B.frz = 0; ents.coals = []; P.score += 500; shake = 14; SFX.deliver();
-      for (let i = 0; i < 10; i++) parts.push({ k: 'dot', x: B.x - 30, y: B.y - 60, vx: (Math.random() - 0.5) * 6, vy: -3 - Math.random() * 4, t: 0, life: 40, color: '#26232b' });
-      say(null, '¡Venciste al Rey de los Nomos! Se le cayó el costal de carbón y la tienda Noraves quedó libre.', 3000);
+      say(null, '¡Venciste al Rey de los Nomos! Quedó mareado y la tienda Noraves está libre.', 3000);
     }
   }
   function updateBoss() {
     const B = ents.boss; B.t++; if (B.flash > 0) B.flash--;
     if (B.st === 'wait') { if (P.x > B.x - 420 && !P.fall) { B.st = 'fight'; B.t = 0; shake = 10; SFX.hurt(); say('Rey de los Nomos', '¡Jo, jo… NO! Esta Navidad nadie come pollo. ¡Prueba mi carbón, pollito!', 2600); } return; }
-    if (B.st === 'down') { if (B.t > 80) { B.st = 'flee'; B.vx = 3.2; B.vy = -7; } return; }
+    if (B.st === 'down') {          // 3 segundos mareado y desaparece en una nube
+      if (B.t >= 180) { B.st = 'gone'; for (let i = 0; i < 14; i++) smoke(B.x - 40 + Math.random() * 80, B.y - 20 - Math.random() * 100); burst(B.x, B.y - 60, '#ffd34d', 16); SFX.chest(); }
+      return;
+    }
     if (B.st === 'flee') { B.x += B.vx; B.y += B.vy; B.vy += 0.4; if (B.y > VH + 140) B.st = 'gone'; return; }
     if (B.st !== 'fight') return;
     B.face = P.x < B.x ? -1 : 1;
@@ -620,7 +622,7 @@
     const B = ents.boss; if (B.st === 'gone') return;
     const c = B.t % 200; let key;
     const r = B.t % 230;
-    if (B.st === 'down' || B.st === 'flee') key = 'arma_rey7';
+    if (B.st === 'down' || B.st === 'flee') key = 'arma_reym' + (Math.floor(B.t / 6) % 8);
     else if (B.rage && B.st === 'fight' && !(B.frz > 0)) key = r < 30 ? 'arma_reyf0' : r < 55 ? 'arma_reyf1' : r < 80 ? 'arma_reyf2' : r < 100 ? 'arma_reyf3' : r < 125 ? 'arma_reyf4' : r < 150 ? 'arma_reyf5' : (B.walking ? 'arma_reyw' + (Math.floor(B.t / 6) % 6) : 'arma_reyf6');
     else if (B.st === 'wait' || B.frz > 0) key = 'arma_rey0';
     else if (c < 70) key = B.walking ? 'arma_reyw' + (Math.floor(B.t / 7) % 6) : 'arma_rey0';
@@ -628,7 +630,7 @@
     else if (c < 150) key = 'arma_rey4'; else if (c < 166) key = 'arma_rey5'; else if (c < 186) key = 'arma_rey6'; else key = 'arma_rey0';
     const flip = B.face < 0;
     if (B.frz > 0) frozen(key, B.x, B.y + 2, flip, B.frz, 90, 120);
-    else if (!(B.flash > 0 && (B.flash >> 1) % 2)) drawAnchored(key, B.x, B.y + 2, flip);
+    else if (!(B.flash > 0 && (B.flash >> 1) % 2)) { if (B.st === 'down' && B.t > 160) ctx.globalAlpha = Math.max(0, 1 - (B.t - 160) / 20); drawAnchored(key, B.x, B.y + 2, flip); ctx.globalAlpha = 1; }
     if (B.st === 'fight') {   // barra de vida sobre la corona
       const w = 90, x0 = Math.round(B.x - w / 2), y0 = B.y - 140;
       ctx.fillStyle = '#120f3d'; ctx.fillRect(x0 - 2, y0 - 2, w + 4, 10);
