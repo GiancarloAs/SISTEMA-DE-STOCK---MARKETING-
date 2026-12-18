@@ -616,11 +616,11 @@
       }
     }
     if (B.land > 0) B.land--;
-    // refuerzos: un nomo normal entra por un lado cada 3 segundos
+    // refuerzos: un nomo normal entra por un lado cada 5 segundos (máx. 3)
     if (mode === 'play') {
       B.spawnT = (B.spawnT || 0) + 1;
       const alive = ents.dogs.filter(d => d.minion && d.st !== 'gone' && d.st !== 'flee').length;
-      if (B.spawnT >= 180 && alive < 5) {
+      if (B.spawnT >= 300 && alive < 3) {
         B.spawnT = 0; B.side = !B.side;
         const fromL = B.side, x = fromL ? camX - 40 : camX + VW + 40;
         ents.dogs.push({ x, y: GY, min: 2980, max: 4000, sp: 1.4 + Math.random() * 0.5, vx: (fromL ? 1 : -1) * 1.6, st: 'walk', t: 0, frz: 0, minion: true });
