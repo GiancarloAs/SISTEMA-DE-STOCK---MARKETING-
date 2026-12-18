@@ -253,7 +253,7 @@
   let shots = [], parts = [], camX = 0, frame = 0, mode = 'title', scene = null, shake = 0, msg = null;
 
   function resetPlayer() {
-    Object.assign(P, { x: 190, y: GY, vx: 0, vy: 0, face: 1, inv: 0, hearts: 3, gun: false, del: 0, eggs: 0, score: 0, safeX: 190, act: 0, hits: 0 });
+    Object.assign(P, { x: 190, y: GY, vx: 0, vy: 0, face: 1, inv: 0, hearts: 3, maxH: 3, gun: false, del: 0, heat: 0, ovh: 0, eggs: 0, score: 0, safeX: 190, act: 0, hits: 0 });
     shots = []; parts = []; camX = 0;
   }
 
@@ -323,6 +323,7 @@
     if (P.onG && !wasG) P.land = 8; else if (P.land > 0) P.land--;
     if (P.onG && !ents.gaps.some(([a, b]) => P.x > a * T - 30 && P.x < (b + 1) * T + 30)) P.safeX = P.x;
     if (P.x < 20) P.x = 20;
+    if (P.x > COLS * T - 24) { P.x = COLS * T - 24; P.vx = 0; }
     const gap = ents.gaps.find(([a, b]) => P.x > a * T && P.x < (b + 1) * T);
     if (gap && P.y > GY + 4) { P.fall = { t: 0, H: holeOf(gap), x0: P.x }; P.vx = 0; P.vy = 0; P.gunHad = P.gun; if (P.gun) { P.gun = false; ents.gunDrop = null; ents.chest.open = false; P.lostGun = true; } SFX.hurt(); [600, 480, 360, 240].forEach((f, i) => setTimeout(() => beep(f, f * 0.7, 0.12, 'triangle', 0.06), i * 110)); return; }
     if (P.y > VH + 80) { P.y = GY; }
@@ -478,7 +479,7 @@
     ents.loose.forEach(l => {
       if (!l.got && Math.abs(P.x - l.x) < 28 && Math.abs(P.y - l.y) < 40) {
         l.got = true; SFX.egg(); burst(l.x, l.y - 16, '#ffe3d6', 8);
-        if (P.hearts < 3) { P.hearts++; pop(l.x, l.y - 60, '+1 VIDA', '#ff7b8c'); }
+        if (P.hearts < (P.maxH || 3)) { P.hearts++; pop(l.x, l.y - 60, '+1 VIDA', '#ff7b8c'); }
         else { P.score += 25; pop(l.x, l.y - 60, '+25 POLLO RECUPERADO', '#ffe3d6'); }
       }
     });
@@ -577,7 +578,13 @@
   }
   function updateBoss() {
     const B = ents.boss; B.t++; if (B.flash > 0) B.flash--;
-    if (B.st === 'wait') { if (P.x > B.x - 420 && !P.fall) { B.st = 'fight'; B.t = 0; shake = 10; SFX.hurt(); say('Rey de los Nomos', '¡Jo, jo… NO! Esta Navidad nadie come pollo. ¡Prueba mi carbón, pollito!', 2600); } return; }
+    if (B.st === 'wait') {
+      if (P.x > B.x - 420 && !P.fall && P.onG) {
+        B.st = 'fight'; B.t = 0; shake = 10; SFX.hurt(); P.vx = 0; ents.coals = [];
+        startTalk([['Rey de los Nomos', '¡Hasta aquí llegaste, pollo!'], ['Norman', 'No lo creo, nomo.'], ['Rey de los Nomos', '¿Ah, no? ¡Esta Navidad nadie come pollo!'], ['Norman', 'Ya lo verás, porque aquí sabemos de pollo.']]);
+      }
+      return;
+    }
     if (B.st === 'down') {          // 3 segundos mareado y desaparece en una nube
       if (B.t >= 180) { B.st = 'gone'; for (let i = 0; i < 14; i++) smoke(B.x - 40 + Math.random() * 80, B.y - 20 - Math.random() * 100); burst(B.x, B.y - 60, '#ffd34d', 16); SFX.chest(); }
       return;
@@ -674,7 +681,22 @@
   }
   function runnerDelivered(R) {
     R.ph = 'kiss'; R.t = 0; R.done = true; P.del++; P.score += 150; SFX.deliver();
+    P.maxH = Math.max(P.maxH || 3, Math.min(4, P.hearts + 1)); P.hearts = Math.min(P.maxH, P.hearts + 1); pop(P.x, P.y - 100, '+1 VIDA EXTRA', '#ff7b8c');
     pop(R.x, R.y - 130, '¡GRACIAS, NORMAN!', '#ff9fb4'); burst(R.x, R.y - 60, '#ff7b8c', 16);
+  }
+  function talkBubble(x, y, text, tint) {   // globo redondeado con texto en varias líneas
+    ctx.save(); ctx.font = '700 13px "Pixelify Sans", monospace'; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    const words = text.split(' '), lines = []; let cur = '';
+    words.forEach(w => { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > 150 && cur) { lines.push(cur); cur = w; } else cur = t; });
+    lines.push(cur);
+    const w = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width))) + 16, h = lines.length * 15 + 10;
+    const x0 = Math.round(Math.max(camX + 4, Math.min(camX + VW - w - 4, x - w / 2))), y0 = Math.round(y - h);
+    ctx.fillStyle = '#120f3d'; ctx.fillRect(x0 - 2, y0, w + 4, h); ctx.fillRect(x0, y0 - 2, w, h + 4);
+    ctx.beginPath(); ctx.moveTo(x - 7, y0 + h); ctx.lineTo(x - 1, y0 + h + 10); ctx.lineTo(x + 7, y0 + h); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(x0, y0, w, h);
+    ctx.beginPath(); ctx.moveTo(x - 4, y0 + h - 1); ctx.lineTo(x - 1, y0 + h + 6); ctx.lineTo(x + 4, y0 + h - 1); ctx.fill();
+    ctx.fillStyle = tint || '#120f3d'; lines.forEach((l, i) => ctx.fillText(l, x0 + 8, y0 + 6 + i * 15));
+    ctx.restore();
   }
   function shoutBubble(x, y, text) {      // globo de grito con picos, borde oscuro y cola hacia la cabeza
     ctx.save(); ctx.font = '700 16px "Pixelify Sans", monospace'; ctx.textBaseline = 'middle';
@@ -778,7 +800,11 @@
       const y = c.y - im.height + 2 + jump;
       if (c.x > P.x) { ctx.save(); ctx.translate(Math.round(c.x), 0); ctx.scale(-1, 1); ctx.drawImage(im, -Math.round(im.width / 2), y); ctx.restore(); }
       else ctx.drawImage(im, Math.round(c.x - im.width / 2), y);
-      if (!c.done) draw('bubble', c.x - 24, c.y - im.height - 50 + Math.sin(frame / 14) * 3);
+      if (!c.done) {
+        const talk = Math.abs(c.x - P.x) < 520 && (frame + c.k * 97) % 300 < 150;
+        if (talk) talkBubble(c.x, c.y - im.height - 8, ['¡Ayuda! ¡Me quedaré sin pollo esta Navidad!', '¡Ayuda! ¿Quién me trae mi pollo?', '¡Ayuda! ¡Me quedaré sin pollo esta Navidad!'][c.k], '#c0261c');
+        else draw('bubble', c.x - 24, c.y - im.height - 50 + Math.sin(frame / 14) * 3);
+      }
       else if (c.t < 90) for (let i = 0; i < 3; i++) { const a2 = c.t / 10 + i * 2.1; ctxText(ctx, '+', Math.round(c.x - 4 + Math.cos(a2) * 18), Math.round(c.y - im.height - 14 - (c.t % 30)), '#ff7b8c', 3); }
     });
     // perros
@@ -788,6 +814,10 @@
       const flip = d.vx < 0;
       if (d.frz > 0) drawAnchored('arma_nomo_frozen', d.x + (d.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), d.y + 2, flip);
       else drawAnchored(im, d.x, d.y + 2, flip);
+      if ((d.st === 'walk' || d.st === 'attack') && !d.frz && Math.abs(d.x - P.x) < 380) {
+        const ph = (frame + Math.round(d.min)) % 420;
+        if (ph < 120) talkBubble(d.x, d.y - 88, ['¡No llegarás con ese pollo a la tienda!', '¡Lo impediremos!', '¡Esta Navidad nadie come pollo!'][Math.round(d.min / 32) % 3]);
+      }
       if (d.st === 'happy') for (let i = 0; i < 3; i++) { const a = frame / 8 + i * 2.1; ctxText(ctx, '+', Math.round(d.x - 4 + Math.cos(a) * 14), Math.round(d.y - 80 + Math.sin(a) * 4), '#ffd300', 2); }
     });
     ents.motos.forEach(m => {
@@ -806,7 +836,7 @@
       else drawIceShot(s);
     });
     // Norman
-    if (mode === 'play' || (mode === 'win' && W && !W.inside)) drawNorman();
+    if (mode === 'play' || mode === 'talk' || (mode === 'win' && W && !W.inside)) drawNorman();
     else if (scene) scene.drawActors();
     // partículas
     parts.forEach(p => {
@@ -966,7 +996,7 @@
     const pr = IMG.norman_portrait; hudPortrait(pr, 22, 18, 50, 0, 0, pr.width, pr.width);
     hudText('NORMAN', 84, 16, 18, '#ffffff');
     hudText(String(P.score).padStart(6, '0'), 356, 16, 18, '#ffd300', 'right');
-    hudBar(84, 46, 150, 14, P.hearts / 3, '#ffd300');
+    hudBar(84, 46, 150, 14, P.hearts / (P.maxH || 3), '#ffd300');
     ctx.drawImage(IMG.drum, 252, 32, 18, 30);
     hudText(P.del + '/' + NEED, 280, 41, 18, '#ffffff');
     ctx.drawImage(IMG.egg0, 322, 40, 15, 18);
@@ -1069,6 +1099,13 @@
     dlgTimer = setTimeout(() => { hideDialog(); msg = null; }, ms || 2400);
   }
 
+  let talkQ = [], talkWait = false;
+  function startTalk(lines) { talkQ = lines.slice(); talkWait = false; mode = 'talk'; tapped = false; }
+  function updateTalk() {
+    if (!talkQ.length) { hideDialog(); mode = 'play'; return; }
+    if (!talkWait) { talkWait = true; dialog(talkQ[0][0], talkQ[0][1], true); }
+    if (take('ok') || take('jump') || take('throw') || take('ice') || tapped) { tapped = false; talkWait = false; talkQ.shift(); if (!talkQ.length) { hideDialog(); mode = 'play'; } }
+  }
   function startIntro() {
     buildLevel(); resetPlayer(); mode = 'intro'; scene = makeScene(); camX = 0;
     $('title').hidden = true; $('skip').hidden = false; tapped = false;
@@ -1196,6 +1233,7 @@
       if (mode === 'intro') { scene.update(); if (scene.done) startPlay(); }
       else if (mode === 'howto') { if (take('ok')) resume(); }
       else if (mode === 'play') updatePlay();
+      else if (mode === 'talk') updateTalk();
       else if (mode === 'win' && W) updateWin();
       updateParts();
       for (const k in pressed) if (mode !== 'intro') pressed[k] = false;
