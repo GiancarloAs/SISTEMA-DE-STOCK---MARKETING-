@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -582,7 +582,7 @@
     if (B.st !== 'fight') return;
     B.face = P.x < B.x ? -1 : 1;
     if (B.frz > 0) { B.frz--; return; }
-    if (B.hp <= 3 && !B.rage) { B.rage = true; B.t = 0; shake = 12; say('Rey de los Nomos', '¡Grrr! ¡Ahora sí, LLUVIA DE CARBÓN ARDIENTE!', 2200); }
+    if (B.hp <= 3 && !B.rage) { B.rage = true; B.t = 0; shake = 12; say('Rey de los Nomos', '¡Grrr! ¡Ahora sí, LLUVIA DE CARBÓN MÁGICO!', 2200); }
     if (B.rage) {      // furia: carga el puño y lanza un abanico de carbones encendidos
       const r = B.t % 230;
       if (r === 100) {
@@ -638,8 +638,8 @@
       ctx.fillStyle = '#ff4b3a'; ctx.fillRect(x0, y0, Math.round(w * B.hp / B.max), 6);
       ctx.fillStyle = '#ffd300'; ctx.fillRect(x0, y0, Math.round(w * B.hp / B.max), 2);
     }
-    ents.coals.forEach(k => { if (k.fire) { ctx.fillStyle = 'rgba(255,120,30,0.35)'; ctx.beginPath(); ctx.arc(Math.round(k.x), Math.round(k.y), 13 + (frame % 4), 0, 7); ctx.fill(); if (frame % 3 === 0) parts.push({ k: 'dot', x: k.x, y: k.y, vx: -k.vx * 0.2, vy: -0.5, t: 0, life: 14, color: ['#ffb020', '#ff5a1f'][frame % 2] }); } });
-    ents.coals.forEach(k => { if (IMG.carbon) ctx.drawImage(IMG.carbon, Math.round(k.x - IMG.carbon.width / 2), Math.round(k.y - IMG.carbon.height / 2)); });
+    ents.coals.forEach(k => { if (k.fire) { ctx.fillStyle = (frame >> 2) % 2 ? 'rgba(150,235,255,0.35)' : 'rgba(255,225,140,0.32)'; ctx.beginPath(); ctx.arc(Math.round(k.x), Math.round(k.y), 13 + (frame % 4), 0, 7); ctx.fill(); if (frame % 3 === 0) parts.push({ k: 'dot', x: k.x, y: k.y, vx: -k.vx * 0.2, vy: -0.5, t: 0, life: 14, color: ['#bff1ff', '#ffe28a', '#ffffff'][frame % 3] }); } });
+    ents.coals.forEach(k => { const CI = k.fire && IMG.carbon_magico ? IMG.carbon_magico : IMG.carbon; if (CI) ctx.drawImage(CI, Math.round(k.x - CI.width / 2), Math.round(k.y - CI.height / 2)); });
   }
   /* ---- vecina que corre: vereda de enfrente → pista a mitad del nivel ---- */
   function runnerHop(R) { R.air = true; R.vy = -5.2; }
