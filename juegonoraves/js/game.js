@@ -97,8 +97,8 @@
 
   /* ================= SUELO POR CAPAS ================= */
   // tres bandas que se repiten sin cortes + líneas de carril + piezas de detalle en su propia capa
-  const SUELO_Y = 405 - 27;
-  const SIDE_Y = 414;                  // pies de quien camina por la vereda de enfrente            // borde superior de la vereda de arriba (pantalla)
+  const SUELO_Y = 405 - 27;            // borde superior de la vereda de arriba (pantalla)
+  const SIDE_Y = 397;                  // pies de quien camina por la vereda de enfrente
   function drawGround(x0, x1) {
     let y = SUELO_Y;
     for (const k of ['sueloArriba', 'sueloPista', 'sueloAbajo']) {
