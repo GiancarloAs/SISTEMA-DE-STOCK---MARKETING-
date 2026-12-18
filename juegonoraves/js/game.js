@@ -122,7 +122,6 @@
   }
   // [pieza, x en el mundo, banda (0 arriba, 1 pista, 2 abajo), desplazamiento dentro de la banda]
   const DECO = [
-    ['deco-arbol-vereda', 380, 0, 0], ['deco-arbol-vereda', 1180, 0, 0], ['deco-arbol-vereda', 1900, 0, 0],
     ['deco-rejilla', 640, 0, 17], ['deco-rejilla', 1060, 0, 17], ['deco-rejilla', 1660, 0, 17], ['deco-rejilla', 2260, 0, 17],
     ['deco-mancha', 900, 0, 15], ['deco-mancha', 2040, 0, 15],
     ['deco-cruce', 2200, 1, 3],
