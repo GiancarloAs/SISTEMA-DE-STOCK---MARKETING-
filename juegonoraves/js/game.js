@@ -206,7 +206,7 @@
     const plat = (c, r, n, kind) => { for (let i = 0; i < n; i++) grid[r][c + i] = kind || 2; };
     const crate = (c, r) => { grid[r][c] = 3; };
     // Progresión: recoger → entregar → primer ratero → cofre → zanja + ratero → mototaxi → balcón → tienda
-    ground(0, 42); ground(46, 64); ground(67, 102); ground(106, COLS - 1);
+    ground(0, 42); ground(46, 64); ground(67, COLS - 1);
     // maquinaria de obra en la pista: se puede subir por escalones (chasis/pala → capó → techo)
     const BUS_X = 2720;
     const MACH = { micro_chocado: [[14, 150, 164], [150, 292, 174], [236, 318, 86]], aplanadora: [[4, 60, 52], [62, 112, 99]], retroexcavadora: [[10, 46, 45], [50, 82, 73], [86, 150, 110]] };
@@ -221,6 +221,7 @@
         ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2450 + i * 40, max: 3080 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 }))]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
       bus: { x: BUS_X, triggered: false },
+      heartDrop: null,
       boss: { x: 3590, y: GY, hp: 8, max: 8, st: 'wait', t: 0, frz: 0, flash: 0, face: -1, vx: 0, vy: 0 },
       coals: [],
       runner: { x: 520, y: SIDE_Y, vx: 2.1, ph: 'side', t: 0, vy: 0, air: false, done: false },
@@ -235,7 +236,7 @@
       store: { x: 2506 + EXT - 72, w: 150 },
       truck: { x: -40, y: GY },
       cars: [['auto_gris', 600], ['auto_negro', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_gris', 2090], ['auto_rojo', 2560], ['auto_negro', 3180], ['moto', 3420]],
-      gaps: [[43, 45], [65, 66], [103, 105]]
+      gaps: [[43, 45], [65, 66]]
     };
   }
   // hueco en la pista dibujado sobre cada tramo sin suelo
@@ -442,6 +443,16 @@
     });
     updateRunner();
     updateBoss(); updateCoals();
+    // corazón que suelta la vecina corredora
+    const hd = ents.heartDrop;
+    if (hd) {
+      hd.t++;
+      if (hd.y < GY - 6) { hd.vy += 0.3; hd.x += hd.vx; hd.y += hd.vy; if (hd.y >= GY - 6) { hd.y = GY - 6; hd.vy = 0; hd.vx = 0; } }
+      if (Math.abs(P.x - hd.x) < 30 && P.y > hd.y - 20 && P.y - P.h < hd.y + 10) {
+        ents.heartDrop = null; P.maxH = Math.max(P.maxH || 3, Math.min(4, P.hearts + 1)); P.hearts = Math.min(P.maxH, P.hearts + 1);
+        SFX.deliver(); burst(hd.x, hd.y - 10, '#ff7b8c', 14); pop(P.x, P.y - 100, '+1 VIDA EXTRA', '#ff7b8c');
+      }
+    }
     // el rey bloquea el paso a la tienda
     if (bossAlive() && ents.boss.st === 'fight' && P.x > ents.boss.x - 40 && P.y > ents.boss.y - 100) { P.x = ents.boss.x - 40; if (P.vx > 0) P.vx = 0; }
     // micro chocado tomado por los nomos
@@ -523,6 +534,7 @@
     const mo = ents.motos.find(m => !m.frz && Math.abs(m.x - P.x) < 320);
     if (mo) return P.gun ? [['ice', 'Frena la mototaxi'], ['jump', 'O sáltala']] : [['jump', 'Salta la mototaxi']];
     const BO = ents.boss;
+    if (ents.heartDrop && Math.abs(ents.heartDrop.x - P.x) < 300) return [[dir(ents.heartDrop), 'Recoge el corazón']];
     if (BO.st === 'fight' && Math.abs(BO.x - P.x) < 420) return P.gun ? [['ice', 'Congela al rey'], ['throw', 'Lánzale pollo'], ['jump', 'Salta a su corona']] : [['throw', 'Lánzale pollo'], ['jump', 'Salta a su corona']];
     const RU = ents.runner;
     if (!RU.done && (RU.ph === 'road' || RU.ph === 'help') && near(RU, 300)) return (RU.x - P.x) * P.face < 0 ? [[dir(RU), 'Mira a la vecina'], ['throw', 'Lánzale el pollo']] : [['throw', 'Lánzale el pollo']];
@@ -675,13 +687,13 @@
       if (!R.air && ents.gaps.some(([a, b]) => { const L = a * T - 34, Rr = (b + 1) * T + 34; return R.vx > 0 ? R.x + 10 >= L && R.x < L + 6 : R.x - 10 <= Rr && R.x > Rr - 6; })) runnerHop(R);
       if (R.air) { R.vy += 0.2; R.y += R.vy; if (R.y >= GY) { R.y = GY; R.vy = 0; R.air = false; } }
       R.x += R.vx;
-      if (!R.air && (R.x > 3240 || R.x < 2170)) { R.vx *= -1; R.x = Math.max(2170, Math.min(3240, R.x)); }
+      if (!R.air && (R.x > 3200 || R.x < 2170)) { R.vx *= -1; R.x = Math.max(2170, Math.min(3200, R.x)); }
       return;
     }
   }
   function runnerDelivered(R) {
     R.ph = 'kiss'; R.t = 0; R.done = true; P.del++; P.score += 150; SFX.deliver();
-    P.maxH = Math.max(P.maxH || 3, Math.min(4, P.hearts + 1)); P.hearts = Math.min(P.maxH, P.hearts + 1); pop(P.x, P.y - 100, '+1 VIDA EXTRA', '#ff7b8c');
+    ents.heartDrop = { x: R.x, y: R.y - 70, vx: (P.x < R.x ? -1.4 : 1.4), vy: -5, t: 0 };   // suelta un corazón de vida extra
     pop(R.x, R.y - 130, '¡GRACIAS, NORMAN!', '#ff9fb4'); burst(R.x, R.y - 60, '#ff7b8c', 16);
   }
   function talkBubble(x, y, text, tint) {   // globo redondeado con texto en varias líneas
@@ -792,6 +804,9 @@
     // huevos
     ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
     drawBoss();
+    if (ents.heartDrop && IMG.heart) { const hd = ents.heartDrop, H = IMG.heart, k = 1.6, w = Math.round(H.width * k), h = Math.round(H.height * k), bob = hd.vy === 0 ? Math.round(Math.sin(frame / 8) * 3) : 0;
+      ctx.fillStyle = 'rgba(255,123,140,0.25)'; ctx.beginPath(); ctx.arc(hd.x, hd.y - h / 2 + bob, 16 + (frame >> 2) % 3, 0, 7); ctx.fill();
+      ctx.drawImage(H, Math.round(hd.x - w / 2), Math.round(hd.y - h + bob), w, h); }
     drawRunner(true);
     // vecinos
     ents.customers.forEach(c => {
