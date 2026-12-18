@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -294,8 +294,10 @@
     if (P.inv > 0) return;
     P.hearts--; P.hits = (P.hits || 0) + 1; P.inv = 110; P.vy = -6; P.vx = (P.x < from ? -1 : 1) * 4; shake = 10; SFX.hurt();
     pop(P.x, P.y - 80, '¡AUCH!', '#ef3b2c');
-    if (P.gun) {                                         // se le cae la pistola
-      P.gun = false;
+    if (P.gun) P.gunHits = (P.gunHits || 0) + 1;
+    if (P.gun && P.gunHits === 1) say(null, '¡Cuidado! Un golpe más y se te cae la pistola.', 2000);
+    if (P.gun && P.gunHits >= 2) {                       // al segundo golpe se le cae la pistola
+      P.gun = false; P.gunHits = 0;
       ents.gunDrop = { x: P.x, y: P.y - 40, vx: (P.x < from ? 1 : -1) * 3, vy: -7, t: 300, w: 30, h: 20, onG: false };
       say(null, 'Se te cayó la pistola congeladora. Recógela antes de que desaparezca.', 2600);
     }
@@ -345,13 +347,13 @@
         shots.push({ k: 'ice', x: P.x + P.face * 44, y: P.y - 38, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
         parts.push({ k: 'ring', x: P.x + P.face * 58, y: P.y - 34, t: 0, life: 14 });
         for (let i = 0; i < 6; i++) parts.push({ k: 'flake', x: P.x + P.face * 58, y: P.y - 34, vx: P.face * (1 + Math.random() * 2), vy: (Math.random() - 0.5) * 3, t: 0, life: 20 + Math.random() * 10 });
-      } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cofre sobre la aplanadora.', 2200);
+      } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cooler sobre la aplanadora.', 2200);
     }
 
     // cofre
     const ch = ents.chest;
     if (!ch.open && Math.abs(P.x - ch.x) < 34 && Math.abs(P.y - ch.y) < 50) {
-      ch.open = true; P.gun = true; SFX.chest(); burst(ch.x, ch.y - 30, '#ffd34d', 18);
+      ch.open = true; P.gun = true; P.gunHits = 0; SFX.chest(); burst(ch.x, ch.y - 30, '#bff1ff', 18);
       pop(ch.x, ch.y - 70, '¡PISTOLA CONGELADORA!', '#bff1ff');
       say('Norman', 'Con esto los nomos antinavidad se quedan congelados un buen rato. Tecla C para disparar.', 3200);
     }
@@ -360,8 +362,8 @@
     if (g) {
       g.vy = Math.min(g.vy + 0.4, 9); const gp = g.y; moveBody(g, gp); if (g.onG) g.vx *= 0.8;
       g.t--;
-      if (g.y > VH + 40 || g.t <= 0) { ents.gunDrop = null; ents.chest.open = false; say(null, 'La pistola volvió a su cofre.', 1800); }
-      else if (Math.abs(P.x - g.x) < 30 && Math.abs(P.y - g.y) < 50 && P.inv < 70) { P.gun = true; ents.gunDrop = null; SFX.chest(); pop(P.x, P.y - 80, '¡LA TENGO!', '#bff1ff'); }
+      if (g.y > VH + 40 || g.t <= 0) { ents.gunDrop = null; ents.chest.open = false; say(null, 'La pistola volvió al cooler.', 1800); }
+      else if (Math.abs(P.x - g.x) < 30 && Math.abs(P.y - g.y) < 50 && P.inv < 70) { P.gun = true; P.gunHits = 0; ents.gunDrop = null; SFX.chest(); pop(P.x, P.y - 80, '¡LA TENGO!', '#bff1ff'); }
     }
 
     // proyectiles
@@ -510,7 +512,7 @@
     if (cu) return (cu.x - P.x) * P.face < 0 ? [[dir(cu), 'Mira al vecino'], ['throw', 'Entrega el pollo']] : [['throw', 'Entrega el pollo']];
     if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 170 && P.face > 0)) return [['jump', 'Salta el hueco']];
     const ch = ents.chest;
-    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [['jump', 'Sube a la aplanadora'], [dir(ch), 'Toca el cofre']];
+    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [['jump', 'Sube a la aplanadora'], [dir(ch), 'Abre el cooler']];
     if (ents.gunDrop) return [[dir(ents.gunDrop), 'Recoge la pistola']];
     const lo = ents.loose.find(l => !l.got && near(l, 160));
     if (lo) return [[dir(lo), 'Recoge el pollo']];
@@ -647,7 +649,7 @@
     ents.gaps.forEach(g => { const H = holeOf(g); warnBarrier(Math.round(H.cx - H.w / 2) - 104, GY - 6); });
     // cofre
     const ch = ents.chest;
-    draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
+    if (IMG.cooler) { const bump = !ch.open ? (frame % 90 < 6 ? -2 : 0) : 0; ctx.globalAlpha = ch.open ? 0.75 : 1; ctx.drawImage(IMG.cooler, Math.round(ch.x - IMG.cooler.width / 2), ch.y - IMG.cooler.height + 2 + bump); ctx.globalAlpha = 1; } else draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
     if (!ch.open) { const by = Math.sin(frame / 10) * 2; ctx.globalAlpha = 0.5 + Math.sin(frame / 8) * 0.3; draw('ice_gun', ch.x - 22, ch.y - 74 + by); ctx.globalAlpha = 1; }
     // pollos sueltos para recoger
     ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 12, l.y - 42 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
@@ -1102,7 +1104,7 @@
     }
     $('icoPollo').src = 'img/pollo.png';
     $('hiCustomer').src = 'img/vecina1.png'; $('hiStore').src = IMG.store.toDataURL();
-    $('hiChest').src = IMG.chest.toDataURL(); $('hiThief').src = 'img/nomo_walk0.png';
+    $('hiChest').src = IMG.cooler ? 'img/cooler.png' : IMG.chest.toDataURL(); $('hiThief').src = 'img/nomo_walk0.png';
     $('howKeys').innerHTML = chip('jump', 'Saltar') + chip('left', 'Izquierda') + chip('right', 'Derecha') + chip('throw', 'Lanzar pollo') + chip('ice', 'Congelar');
     $('loading').hidden = true; $('title').hidden = false;
     requestAnimationFrame(t => { last = t; loop(t); });
