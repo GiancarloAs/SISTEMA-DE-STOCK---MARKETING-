@@ -28,7 +28,8 @@
   // Norman con la pistola congeladora (dibujada en cada pose)
   FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.hueco = 'img/hueco.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
-  for (let i = 0; i < 6; i++) FILES['arma_ratAtk' + i] = 'img/ratero_ataque' + i + '.png';
+  for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
+  ['nomo_walk0', 'nomo_walk1', 'nomo_walk2', 'nomo_hit', 'nomo_frozen'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 4; i++) { FILES['arma_trineo' + i] = 'img/trineo' + i + '.png'; FILES['arma_trineoSolo' + i] = 'img/trineo_solo' + i + '.png'; }
   ['gw0', 'gw1', 'gw2', 'gw3', 'gw4', 'gw5', 'gw6', 'gw7', 'gj1', 'gj2', 'gj3', 'gland', 'gshoot'].forEach(k => { FILES['arma_' + k] = 'img/norman-arma/g_' + k + '.png'; });
   function loadPNGs() {
@@ -335,7 +336,7 @@
     if (!ch.open && Math.abs(P.x - ch.x) < 34 && Math.abs(P.y - ch.y) < 50) {
       ch.open = true; P.gun = true; SFX.chest(); burst(ch.x, ch.y - 30, '#ffd34d', 18);
       pop(ch.x, ch.y - 70, '¡PISTOLA CONGELADORA!', '#bff1ff');
-      say('Norman', 'Con esto los rateros se quedan quietos un buen rato. Tecla C para disparar.', 3200);
+      say('Norman', 'Con esto los nomos antinavidad se quedan congelados un buen rato. Tecla C para disparar.', 3200);
     }
     // pistola caída
     const g = ents.gunDrop;
@@ -464,7 +465,7 @@
     const fz = ents.dogs.find(d => d.frz > 0 && near(d, 170));
     if (fz) return [['jump', 'Súbete al hielo'], ['ice', 'Rómpelo']];
     const en = ents.dogs.find(d => (d.st === 'walk' || d.st === 'attack') && !d.frz && near(d, 230));
-    if (en) return P.gun ? [['ice', 'Congela al ratero'], ['jump', 'O sáltale encima']] : [['throw', 'Lánzale pollo'], ['jump', 'O sáltale encima']];
+    if (en) return P.gun ? [['ice', 'Congela al nomo'], ['jump', 'O sáltale encima']] : [['throw', 'Lánzale pollo'], ['jump', 'O sáltale encima']];
     const mo = ents.motos.find(m => !m.frz && Math.abs(m.x - P.x) < 320);
     if (mo) return P.gun ? [['ice', 'Frena la mototaxi'], ['jump', 'O sáltala']] : [['jump', 'Salta la mototaxi']];
     const cu = ents.customers.find(c => !c.done && near(c, 260));
@@ -573,9 +574,9 @@
     // perros
     ents.dogs.forEach(d => {
       if (d.st === 'gone') return;
-      const im = d.st === 'happy' ? 'dogHappy' : d.st === 'attack' ? 'arma_ratAtk' + Math.min(5, Math.floor(d.at / 8)) : 'dog' + [0, 1, 2, 1][(d.t >> 3) % 4];
+      const im = d.st === 'happy' ? 'arma_nomo_hit' : d.st === 'attack' ? 'arma_nomoAtk' + Math.min(5, Math.floor(d.at / 8)) : 'arma_nomo_walk' + [0, 1, 2, 1][(d.t >> 3) % 4];
       const flip = d.vx < 0;
-      if (d.frz > 0) drawAnchored('dogFrozen', d.x + (d.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), d.y + 2, flip);
+      if (d.frz > 0) drawAnchored('arma_nomo_frozen', d.x + (d.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), d.y + 2, flip);
       else drawAnchored(im, d.x, d.y + 2, flip);
       if (d.st === 'happy') for (let i = 0; i < 3; i++) { const a = frame / 8 + i * 2.1; ctxText(ctx, '+', Math.round(d.x - 4 + Math.cos(a) * 14), Math.round(d.y - 80 + Math.sin(a) * 4), '#ffd300', 2); }
     });
@@ -736,8 +737,8 @@
     // Rateros
     const total = ents.dogs.length, left = ents.dogs.filter(d => d.st !== 'gone' && d.st !== 'flee').length;
     hudPanel(VW - 366, 12, 352, 62);
-    const th = IMG.thief_walk0; hudPortrait(th, VW - 72, 18, 50, Math.round(th.width * 0.28), 0, Math.round(th.width * 0.6), Math.round(th.width * 0.6));
-    hudText('RATEROS', VW - 84, 16, 18, '#ffffff', 'right');
+    const th = IMG.arma_nomo_walk0; hudPortrait(th, VW - 72, 18, 50, Math.round(th.width * 0.34), Math.round(th.height * 0.08), Math.round(th.width * 0.52), Math.round(th.width * 0.52));
+    hudText('NOMOS', VW - 84, 16, 18, '#ffffff', 'right');
     hudBar(VW - 290, 46, 206, 14, left / total, '#ff7b3a');
     hudText(left ? left + ' en la avenida' : '¡Avenida libre!', VW - 356, 16, 15, '#ffd300');
   }
@@ -764,7 +765,7 @@
       { run: s => { sc.truckShake = true; if (s.t % 5 === 0) burst(ents.truck.x + 40 + Math.random() * 150, GY - 40 - Math.random() * 90, ['#ffd300', '#ffffff', '#ffa700'][s.t % 3], 3); if (s.t > 70) { sc.truckShake = false; return true; } } },
       { run: s => { if (s.t === 1) { sc.doorOpen = true; N.show = true; N.alpha = 1; N.img = 'norman_idle'; N.x = 160; N.flip = false; burst(160, GY - 40, '#ffd300', 26); SFX.deliver(); } if (s.t > 30) { sc.doorOpen = false; return true; } } },
       { say: ['Norman', 'Uniforme puesto y bolsa mágica de Noraves lista. Esta bolsa nunca se vacía.'] },
-      { say: [null, 'Entrega 3 pedidos y llega a la tienda Noraves de Av. Larco. Hay un cofre en un toldo con algo especial.'] },
+      { say: [null, 'Pero los nomos antinavidad andan sueltos por Av. Larco robándose el pollo de Nochebuena. Entrega 3 pedidos y llega a la tienda Noraves.'] },
     ];
     sc.update = () => {
       const st = steps[sc.step]; if (!st) { sc.done = true; return; }
@@ -912,8 +913,8 @@
 
   function gameOver() {
     mode = 'over'; document.body.classList.remove('playing'); hideDialog();
-    $('endTitle').textContent = 'Los rateros te ganaron esta vez';
-    $('endText').textContent = `Llevabas ${P.del} pedidos entregados. Consejo: un pollo bien lanzado deja mareado a un ratero, y la pistola los congela.`;
+    $('endTitle').textContent = 'Los nomos antinavidad te ganaron esta vez';
+    $('endText').textContent = `Llevabas ${P.del} pedidos entregados. Consejo: un pollo bien lanzado deja mareado a un nomo, y la pistola los congela.`;
     $('end').hidden = false;
   }
   $('play').addEventListener('click', () => { beep(1, 1, 0.01); startIntro(); });
@@ -977,7 +978,7 @@
     }
     $('icoPollo').src = 'img/pollo.png';
     $('hiCustomer').src = 'img/vecina1.png'; $('hiStore').src = IMG.store.toDataURL();
-    $('hiChest').src = IMG.chest.toDataURL(); $('hiThief').src = IMG.thief_walk0.toDataURL();
+    $('hiChest').src = IMG.chest.toDataURL(); $('hiThief').src = 'img/nomo_walk0.png';
     $('howKeys').innerHTML = chip('jump', 'Saltar') + chip('left', 'Izquierda') + chip('right', 'Derecha') + chip('throw', 'Lanzar pollo') + chip('ice', 'Congelar');
     $('loading').hidden = true; $('title').hidden = false;
     requestAnimationFrame(t => { last = t; loop(t); });
