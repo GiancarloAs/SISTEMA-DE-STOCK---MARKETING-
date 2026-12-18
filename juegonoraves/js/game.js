@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; FILES.paracaidas = 'img/paracaidas.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -1075,9 +1075,12 @@
         for (let i = 0; i < 4; i++) { ctx.fillStyle = ['#ffd300', '#ffffff', '#ffa700'][(frame + i) % 3]; ctx.fillRect(SL.x - 8 - i * 14 - (frame % 14), SL.y + 110 + i * 3, 3, 3); }
       }
       if (N.show) {
-        if (N.chute) draw('chute', N.x - IMG.chute.width / 2, N.y - 74 - IMG.chute.height + 18);
-        ctx.globalAlpha = N.alpha; const c = IMG[N.img];
-        draw(N.img, N.x - c.width / 2, N.y - c.height + 2, N.flip); ctx.globalAlpha = 1;
+        if (N.chute && IMG.paracaidas) { const pc = IMG.paracaidas, sw = Math.round(Math.sin(frame / 18) * 2); ctx.drawImage(pc, Math.round(N.x - pc.width / 2) + sw, Math.round(N.y - pc.height + 2)); }
+        else {
+          if (N.chute) draw('chute', N.x - IMG.chute.width / 2, N.y - 74 - IMG.chute.height + 18);
+          ctx.globalAlpha = N.alpha; const c = IMG[N.img];
+          draw(N.img, N.x - c.width / 2, N.y - c.height + 2, N.flip); ctx.globalAlpha = 1;
+        }
       }
     };
     return sc;
