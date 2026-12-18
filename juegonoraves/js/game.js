@@ -721,7 +721,7 @@
     ctx.fillStyle = '#ffffff'; ctx.fillRect(x0, y0, w, h);
     for (let i = 0; i < 4; i++) { const px = x0 + 8 + i * ((w - 16) / 3); ctx.fillRect(px - 1, y0 - 4 - ((i + jig) % 2) * 2, 2, 4); }
     ctx.beginPath(); ctx.moveTo(x - 3, y0 + h - 1); ctx.lineTo(x + 4, y0 + h + 9); ctx.lineTo(x + 5, y0 + h - 1); ctx.fill();
-    ctx.fillStyle = '#e23a2a'; ctx.textAlign = 'center'; ctx.fillText(text, Math.round(x) + jig, y0 + h / 2 + 1);
+    ctx.fillStyle = '#1d3aa8'; ctx.textAlign = 'center'; ctx.fillText(text, Math.round(x) + jig, y0 + h / 2 + 1);
     ctx.restore();
   }
   function drawRunner(front) {
@@ -817,7 +817,7 @@
       else ctx.drawImage(im, Math.round(c.x - im.width / 2), y);
       if (!c.done) {
         const talk = Math.abs(c.x - P.x) < 520 && (frame + c.k * 97) % 300 < 150;
-        if (talk) talkBubble(c.x, c.y - im.height - 8, ['¡Ayuda! ¡Me quedaré sin pollo esta Navidad!', '¡Ayuda! ¿Quién me trae mi pollo?', '¡Ayuda! ¡Me quedaré sin pollo esta Navidad!'][c.k], '#c0261c');
+        if (talk) talkBubble(c.x, c.y - im.height - 8, ['¡Ayuda! ¡Me quedaré sin pollo esta Navidad!', '¡Ayuda! ¿Quién me trae mi pollo?', '¡Ayuda! ¡Me quedaré sin pollo esta Navidad!'][c.k], '#1d3aa8');
         else draw('bubble', c.x - 24, c.y - im.height - 50 + Math.sin(frame / 14) * 3);
       }
       else if (c.t < 90) for (let i = 0; i < 3; i++) { const a2 = c.t / 10 + i * 2.1; ctxText(ctx, '+', Math.round(c.x - 4 + Math.cos(a2) * 18), Math.round(c.y - im.height - 14 - (c.t % 30)), '#ff7b8c', 3); }
