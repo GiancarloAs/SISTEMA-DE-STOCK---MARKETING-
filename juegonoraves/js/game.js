@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.hueco = 'img/hueco.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.hueco = 'img/hueco.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -198,11 +198,11 @@
     const plat = (c, r, n, kind) => { for (let i = 0; i < n; i++) grid[r][c + i] = kind || 2; };
     const crate = (c, r) => { grid[r][c] = 3; };
     // Progresión: recoger → entregar → primer ratero → cofre → zanja + ratero → mototaxi → balcón → tienda
-    ground(0, 42); ground(46, 64); ground(67, 95); ground(99, COLS - 1);
+    ground(0, 42); ground(46, 64); ground(67, 102); ground(106, COLS - 1);
     // maquinaria de obra en la pista: se puede subir por escalones (chasis/pala → capó → techo)
-    const BUS_X = 2580;
+    const BUS_X = 2720;
     const MACH = { micro_chocado: [[14, 150, 164], [150, 292, 174], [236, 318, 86]], aplanadora: [[4, 60, 52], [62, 112, 99]], retroexcavadora: [[10, 46, 45], [50, 82, 73], [86, 150, 110]] };
-    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T], ['aplanadora', 2440], ['micro_chocado', BUS_X], ['aplanadora', 101 * T]];
+    const machines = [['aplanadora', 24 * T], ['aplanadora', 35 * T], ['aplanadora', 48 * T], ['aplanadora', 57 * T], ['retroexcavadora', 70 * T], ['micro_chocado', BUS_X], ['aplanadora', 108 * T]];
     const plats = [];
     machines.forEach(([k, x]) => MACH[k].forEach(([a, b, h]) => plats.push([x + a, x + b, GY - h])));
     ents = {
@@ -210,21 +210,21 @@
         { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
         { x: 70 * T + 118, y: GY - 110, k: 2 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 },
-        ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2400 + i * 40, max: 2960 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 })), { x: 106 * T, min: 99 * T + 16, max: 110 * T, sp: 1.5 }]
+        ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2450 + i * 40, max: 3080 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 })), { x: 110 * T, min: 106 * T + 16, max: 113 * T, sp: 1.5 }]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
       bus: { x: BUS_X, triggered: false },
       motos: [],
       motoTriggered: false,
-      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [82, 2.6], [84, 2.4], [86, 2.4], [97, 6], [98, 5.5], [101.5, 4.2], [102.5, 4.2], [108, 7], [109, 6.5]]
+      eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [87, 2.6], [89.5, 2.4], [92, 2.4], [103.5, 6], [104.5, 5.5], [108.5, 4.2], [109.5, 4.2], [108, 7], [109, 6.5]]
         .map(([c, r]) => ({ x: c * T, y: (r + 5) * T, got: false })),
       chest: { x: 35 * T + 87, y: GY - 99, open: false },
       machines, plats,
-      loose: [[330, GY], [560, GY], [39 * T, GY], [47 * T, GY], [63 * T + 16, GY], [74 * T, GY], [87 * T, GY], [104 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
+      loose: [[330, GY], [560, GY], [39 * T, GY], [47 * T, GY], [63 * T + 16, GY], [74 * T, GY], [83 * T, GY], [97 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
       store: { x: 2506 + EXT - 72, w: 150 },
       truck: { x: -40, y: GY },
       cars: [['auto_gris', 600], ['auto_negro', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_gris', 2090], ['auto_rojo', 2560], ['auto_negro', 3180], ['moto', 3420]],
-      gaps: [[43, 45], [65, 66], [96, 98]]
+      gaps: [[43, 45], [65, 66], [103, 105]]
     };
   }
   // hueco en la pista dibujado sobre cada tramo sin suelo
@@ -601,7 +601,7 @@
     });
     ents.motos.forEach(m => {
       const jit = m.frz > 0 ? 0 : ((m.t >> 1) % 2);
-      if (m.frz > 0) frozen('arma_mototaxi', m.x, m.y + 2, false, m.frz, 120, 96); else drawAnchored('arma_mototaxi', m.x, m.y + 2 - jit, false);
+      if (m.frz > 0) drawAnchored(IMG.mototaxi_hielo ? 'mototaxi_hielo' : 'arma_mototaxi', m.x + (m.frz < 70 ? ((frame >> 1) % 2 ? 1 : -1) : 0), m.y + 4, false); else drawAnchored('arma_mototaxi', m.x, m.y + 2 - jit, false);
       if (!m.frz && m.t % 4 === 0) parts.push({ k: 'smoke', x: m.x + 52, y: m.y - 14, vx: 0.8, vy: -0.4, r: 3, t: 0, life: 30 });
     });
     // pistola caída
