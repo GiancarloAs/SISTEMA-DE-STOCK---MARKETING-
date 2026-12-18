@@ -603,7 +603,7 @@
     }
     if (B.st === 'flee') { B.x += B.vx; B.y += B.vy; B.vy += 0.4; if (B.y > VH + 140) B.st = 'gone'; return; }
     if (B.st !== 'fight') return;
-    const AX0 = 3360, AX1 = 3660, rageAt = Math.round(B.max / 3);
+    const AX0 = 3360, AX1 = 3660, rageAt = Math.round(B.max / 2);   // débil desde la mitad de vida
     // física vertical (también si está congelado en el aire)
     if (B.air) {
       B.vy += 0.45; B.y += B.vy; if (!(B.frz > 0)) B.x += B.vx; B.x = Math.max(AX0, Math.min(AX1, B.x));
@@ -625,15 +625,21 @@
       B.dodgeCd = 90; if (Math.random() < (B.rage ? 0.6 : 0.4)) jumpNow();
     }
     if (B.act === 'move') {
-      const sp = B.rage ? 2.3 : B.hp <= B.max / 2 ? 2 : 1.7;
+      const sp = B.rage ? 3.4 : 1.7;
       if (B.tx === undefined) B.tx = AX0 + Math.random() * (AX1 - AX0);
+      if (B.rage && B.tx > AX0 + 10 && B.tx < AX1 - 10) B.tx = B.x < (AX0 + AX1) / 2 ? AX1 : AX0;   // débil: corre de lado a lado
       const dx = B.tx - B.x;
       if (Math.abs(dx) > 4) { B.x += Math.sign(dx) * sp; B.walking = true; B.face = Math.sign(dx); } else B.walking = false;
       B.x = Math.max(AX0, Math.min(AX1, B.x));
       if (Math.abs(dx) <= 4 || B.at > 100) {
         B.at = 0; B.walking = false; const near = Math.abs(P.x - B.x) < 170, r = Math.random();
-        if (near && r < 0.6) jumpNow();
-        else if (B.rage && r < 0.55) B.act = 'rage';
+        if (B.rage) {                      // débil: solo ataques especiales, saltos y carreras
+          if (near && r < 0.5) jumpNow();
+          else if (r < 0.55) B.act = 'rage';
+          else if (r < 0.8) jumpNow();
+          else B.tx = B.x < (AX0 + AX1) / 2 ? AX1 : AX0;
+        }
+        else if (near && r < 0.6) jumpNow();
         else if (r < 0.3) jumpNow();
         else if (r < 0.75) B.act = 'throw';
         else B.tx = AX0 + Math.random() * (AX1 - AX0);
@@ -653,7 +659,7 @@
         shake = 10; beep(160, 60, 0.35, 'sawtooth', 0.08);
         for (let i = 0; i < 6; i++) ents.coals.push({ x: B.x + B.face * 52, y: B.y - 78, vx: B.face * (2.6 + i * 0.85), vy: -5.2 + i * 0.6 + Math.random() * 0.4, t: 0, fire: true });
       }
-      if (B.at >= 160) { B.act = 'move'; B.at = 0; B.tx = AX0 + Math.random() * (AX1 - AX0); }
+      if (B.at >= 160) { B.act = 'move'; B.at = 0; B.tx = B.x < (AX0 + AX1) / 2 ? AX1 : AX0; }
     } else if (B.act === 'jump') {
       if (B.at === 10 && !B.air) { B.air = true; B.vy = -10.5; B.vx = Math.max(-4.2, Math.min(4.2, (P.x - B.x) / 50)); B.face = Math.sign(B.vx) || B.face; beep(300, 600, 0.15, 'square', 0.05); }
     }
@@ -674,7 +680,7 @@
   function drawBoss() {
     const B = ents.boss; if (B.st === 'gone') return;
     let key; const at = B.at || 0;
-    const wk = B.hp <= B.max / 2 ? 'arma_reywh' : 'arma_reyw';   // a mitad de vida camina golpeado
+    const wk = B.hp <= B.max / 2 || B.rage ? 'arma_reywh' : 'arma_reyw';   // a mitad de vida camina golpeado
     if (B.st === 'down' || B.st === 'flee') key = 'arma_reym' + (Math.floor(B.t / 6) % 8);
     else if (B.st === 'wait') key = 'arma_rey0';
     else if (B.air) key = B.vy < -5 ? 'arma_reys1' : B.vy < -1.5 ? 'arma_reys2' : B.vy < 2.5 ? 'arma_reys3' : 'arma_reys4';
@@ -682,7 +688,7 @@
     else if (B.act === 'jump') key = 'arma_reys0';
     else if (B.act === 'throw') key = at < 18 ? 'arma_rey1' : at < 34 ? 'arma_rey2' : at < 48 ? 'arma_rey3' : at < 56 ? 'arma_rey4' : at < 68 ? 'arma_rey5' : at < 84 ? 'arma_rey6' : 'arma_rey0';
     else if (B.act === 'rage') key = at < 30 ? 'arma_reyf0' : at < 55 ? 'arma_reyf1' : at < 80 ? 'arma_reyf2' : at < 100 ? 'arma_reyf3' : at < 125 ? 'arma_reyf4' : at < 150 ? 'arma_reyf5' : 'arma_reyf6';
-    else key = B.walking ? wk + (Math.floor(B.t / 6) % 6) : (B.rage ? 'arma_reyf6' : 'arma_rey0');
+    else key = B.walking ? wk + (Math.floor(B.t / (B.rage ? 4 : 6)) % 6) : (B.rage ? 'arma_reyf6' : 'arma_rey0');
     const flip = B.face < 0;
     if (B.frz > 0) { if (IMG.arma_reyhielo) drawAnchored('arma_reyhielo', B.x + (B.frz < 40 ? ((frame >> 1) % 2 ? 1 : -1) : 0), B.y + 6, flip); else frozen(key, B.x, B.y + 2, flip, B.frz, 90, 120); }
     else if (!(B.flash > 0 && (B.flash >> 1) % 2)) { if (B.st === 'down' && B.t > 160) ctx.globalAlpha = Math.max(0, 1 - (B.t - 160) / 20); drawAnchored(key, B.x, B.y + 2, flip); ctx.globalAlpha = 1; }
