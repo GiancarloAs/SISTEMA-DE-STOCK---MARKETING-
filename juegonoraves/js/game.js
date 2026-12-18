@@ -336,8 +336,19 @@
       shots.push({ k: 'pack', x: P.x + P.face * 30, y: P.y - 44, vx: P.face * 6 + P.vx * 0.4, vy: -5.2, g: 0.3, life: 120 });
     }
     // disparo congelante
+    // calor de la pistola: 3 disparos seguidos; el 4.º la sobrecarga 3 s
+    if (P.ovh > 0) { P.ovh--; if (P.ovh % 8 === 0) smoke(P.x + P.face * 40, P.y - 44); if (P.ovh === 0) { pop(P.x, P.y - 90, '¡LISTA!', '#bff1ff'); beep(600, 1200, 0.12, 'square', 0.05); } }
+    else if (P.heat > 0 && ++P.cool > 50) { P.heat--; P.cool = 0; }
     if (take('ice')) {
-      if (P.gun && P.act <= 0) {
+      if (P.gun && P.ovh > 0) { if (!P.ovhMsg) { P.ovhMsg = 1; pop(P.x, P.y - 90, 'ENFRIANDO…', '#ff9a6a'); } beep(140, 90, 0.08, 'square', 0.04); }
+      else if (P.gun && P.act <= 0 && (P.heat || 0) >= 3) {
+        P.ovh = 180; P.heat = 0; P.ovhMsg = 0; P.act = 14; shake = 4;
+        pop(P.x, P.y - 90, '¡SOBRECARGA!', '#ff5a3a'); beep(300, 80, 0.4, 'sawtooth', 0.07);
+        for (let i = 0; i < 6; i++) smoke(P.x + P.face * (30 + i * 4), P.y - 44);
+        say(null, '¡La pistola se sobrecargó! Espera 3 segundos a que se enfríe.', 2000);
+      }
+      else if (P.gun && P.act <= 0) {
+        P.heat = (P.heat || 0) + 1; P.cool = 0;
         P.act = 18; P.actK = 'fire'; SFX.ice();
         shots.push({ k: 'ice', x: P.x + P.face * 44, y: P.y - 38, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
         parts.push({ k: 'ring', x: P.x + P.face * 58, y: P.y - 34, t: 0, life: 14 });
@@ -960,7 +971,15 @@
     hudText(P.del + '/' + NEED, 280, 41, 18, '#ffffff');
     ctx.drawImage(IMG.egg0, 322, 40, 15, 18);
     hudText('' + P.eggs, 340, 41, 16, '#ffd34d');
-    if (P.gun) ctx.drawImage(IMG.ice_gun, 44, 54, 34, 18);
+    if (P.gun) {
+      ctx.drawImage(IMG.ice_gun, 44, 54, 34, 18);
+      for (let i = 0; i < 3; i++) {
+        const x = 84 + i * 16, used = i >= 3 - (P.heat || 0);
+        ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 1, 63, 14, 8);
+        ctx.fillStyle = P.ovh > 0 ? ((frame >> 3) % 2 ? '#ff5a3a' : '#7a2418') : used ? '#2d4a63' : '#8fe0ff'; ctx.fillRect(x, 64, 12, 6);
+      }
+      if (P.ovh > 0) { ctx.fillStyle = '#120f3d'; ctx.fillRect(133, 63, 52, 8); ctx.fillStyle = '#ff9a6a'; ctx.fillRect(134, 64, Math.round(50 * (1 - P.ovh / 180)), 6); }
+    }
     // Etapa
     hudText('STAGE 1-1', VW / 2, 12, 26, '#ffffff', 'center');
     hudText('TRUJILLO · AV. LARCO', VW / 2, 44, 15, '#ffd300', 'center');
