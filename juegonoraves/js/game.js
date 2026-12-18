@@ -652,7 +652,7 @@
     const d = Math.sign(s.vx), x = Math.round(s.x), y = Math.round(s.y);
     const R = IMG.arma_rayo;
     if (R) {   // rayo de hielo de la hoja Noraves; crece al salir del cañón
-      const k = Math.min(1, 0.45 + s.t * 0.11), w = Math.round(R.width * k), h = Math.round(R.height * k);
+      const k = Math.min(1, 0.45 + s.t * 0.11), w = Math.round(R.width * 0.6 * k), h = Math.round(R.height * 0.6 * k);
       const c = d < 0 ? IMG.arma_rayo_L : R, tip = Math.round(w * 0.86);
       ctx.drawImage(c, d > 0 ? x - tip : x - (w - tip), y - (h >> 1), w, h);
       return;
