@@ -338,12 +338,12 @@
       shots.push({ k: 'pack', x: P.x + P.face * 30, y: P.y - 44, vx: P.face * 6 + P.vx * 0.4, vy: -5.2, g: 0.3, life: 120 });
     }
     // disparo congelante
-    // calor de la pistola: 3 disparos seguidos; el 4.º la sobrecarga 3 s
+    // calor de la pistola: 5 disparos seguidos; el 6.º la sobrecarga 3 s
     if (P.ovh > 0) { P.ovh--; if (P.ovh % 8 === 0) smoke(P.x + P.face * 40, P.y - 44); if (P.ovh === 0) { pop(P.x, P.y - 90, '¡LISTA!', '#bff1ff'); beep(600, 1200, 0.12, 'square', 0.05); } }
     else if (P.heat > 0 && ++P.cool > 50) { P.heat--; P.cool = 0; }
     if (take('ice')) {
       if (P.gun && P.ovh > 0) { if (!P.ovhMsg) { P.ovhMsg = 1; pop(P.x, P.y - 90, 'ENFRIANDO…', '#ff9a6a'); } beep(140, 90, 0.08, 'square', 0.04); }
-      else if (P.gun && P.act <= 0 && (P.heat || 0) >= 3) {
+      else if (P.gun && P.act <= 0 && (P.heat || 0) >= 5) {
         P.ovh = 180; P.heat = 0; P.ovhMsg = 0; P.act = 14; shake = 4;
         pop(P.x, P.y - 90, '¡SOBRECARGA!', '#ff5a3a'); beep(300, 80, 0.4, 'sawtooth', 0.07);
         for (let i = 0; i < 6; i++) smoke(P.x + P.face * (30 + i * 4), P.y - 44);
@@ -422,7 +422,13 @@
       if (d.st === 'gone') return;
       if (d.st === 'hidden') { if (ents.bus.triggered && ents.bus.t > d.delay) { d.st = 'walk'; d.t = 0; burst(d.x, d.y - 40, '#7fbf3f', 8); } return; }
       if (d.frz > 0) { d.frz--; return; }
-      if (d.st === 'happy') { if (--d.stun <= 0) d.st = 'walk'; return; }
+      if (d.st === 'happy') {
+        if (P.vy > 1 && Math.abs(P.x - d.x) < 34 && P.y < d.y - 40 && P.y > d.y - 90) {   // aturdido: se le puede pisar
+          d.st = 'flee'; d.vx = P.face * 3; d.vy = -6; P.vy = -8; SFX.stomp(); P.score += 60; shake = 4;
+          pop(d.x, d.y - 80, '¡APLASTADO!', '#ffd300'); burst(d.x, d.y - 40, '#ffd34d', 10); return;
+        }
+        if (--d.stun <= 0) d.st = 'walk'; return;
+      }
       if (d.st === 'flee') { d.x += d.vx; d.y += d.vy; d.vy += 0.4; if (d.y > VH + 60) d.st = 'gone'; return; }
       // ataque con el costal: aviso (cuadros 0-1), golpe (3-4), recuperación
       if (d.cd > 0) d.cd--;
@@ -1087,12 +1093,12 @@
     hudText('' + P.eggs, 340, 41, 16, '#ffd34d');
     if (P.gun) {
       ctx.drawImage(IMG.ice_gun, 44, 54, 34, 18);
-      for (let i = 0; i < 3; i++) {
-        const x = 84 + i * 16, used = i >= 3 - (P.heat || 0);
-        ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 1, 63, 14, 8);
-        ctx.fillStyle = P.ovh > 0 ? ((frame >> 3) % 2 ? '#ff5a3a' : '#7a2418') : used ? '#2d4a63' : '#8fe0ff'; ctx.fillRect(x, 64, 12, 6);
+      for (let i = 0; i < 5; i++) {
+        const x = 84 + i * 12, used = i >= 5 - (P.heat || 0);
+        ctx.fillStyle = '#120f3d'; ctx.fillRect(x - 1, 63, 11, 8);
+        ctx.fillStyle = P.ovh > 0 ? ((frame >> 3) % 2 ? '#ff5a3a' : '#7a2418') : used ? '#2d4a63' : '#8fe0ff'; ctx.fillRect(x, 64, 9, 6);
       }
-      if (P.ovh > 0) { ctx.fillStyle = '#120f3d'; ctx.fillRect(133, 63, 52, 8); ctx.fillStyle = '#ff9a6a'; ctx.fillRect(134, 64, Math.round(50 * (1 - P.ovh / 180)), 6); }
+      if (P.ovh > 0) { ctx.fillStyle = '#120f3d'; ctx.fillRect(147, 63, 52, 8); ctx.fillStyle = '#ff9a6a'; ctx.fillRect(148, 64, Math.round(50 * (1 - P.ovh / 180)), 6); }
     }
     // Objetivos (pequeños, arriba a la izquierda)
     {
