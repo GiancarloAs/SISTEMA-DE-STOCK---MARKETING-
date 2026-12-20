@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d11b5">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Norman">
+<link rel="apple-touch-icon" href="img/icono-192.png">
 <title>Norman y la bolsa mágica · Noraves</title>
 <style>
   @font-face { font-family: 'Pixelify Sans'; font-weight: 400; font-display: swap; src: url(fonts/pixelify-sans-latin-400-normal.woff2) format('woff2'); }
@@ -89,6 +96,11 @@
   #help { position: absolute; top: 16%; right: 1.6%; width: 2em; height: 2em; border-radius: 50%; border: 2px solid var(--tinta);
     background: var(--amarillo); color: var(--tinta); font: 700 clamp(12px, 2.2vmin, 18px) 'Pixelify Sans'; cursor: pointer; display: none; }
   body.playing #help { display: block; }
+  #fs { position: absolute; top: 16%; right: calc(1.6% + 2.6em); width: 2em; height: 2em; border-radius: 50%; border: 2px solid var(--tinta);
+    background: #fff; color: var(--tinta); font: 700 clamp(12px, 2.2vmin, 18px) 'Pixelify Sans'; cursor: pointer; display: none; line-height: 1; padding: 0; z-index: 5; }
+  body.touchmode #fs { display: block; }
+  #fsTip { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); max-width: 80%; padding: .8em 1.1em; border-radius: 1em; z-index: 20;
+    background: #fff; color: #1d3aa8; border: 2px solid var(--tinta); font: 600 clamp(12px, 2.6vmin, 18px)/1.35 'Poppins', sans-serif; text-align: center; display: none; }
 
   /* mando: debajo del juego; si la pantalla es baja, sobre las esquinas */
   #pad { display: flex; justify-content: space-between; align-items: center; padding: 14px 4px 4px; gap: 10px; }
@@ -191,6 +203,8 @@
   <div id="prompt" hidden></div>
   <button class="cta" id="skip" hidden>Saltar intro</button>
   <button id="help" aria-label="Cómo jugar">?</button>
+  <button id="fs" aria-label="Pantalla completa">⛶</button>
+  <div id="fsTip" role="status"></div>
 
   <div id="end" class="panel" hidden>
     <h2 id="endTitle"></h2>

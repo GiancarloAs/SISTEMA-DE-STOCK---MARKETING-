@@ -1321,7 +1321,7 @@
     $('endText').textContent = `Llevabas ${P.del} pedidos entregados. Consejo: un pollo bien lanzado deja mareado a un nomo, y la pistola los congela.`;
     $('end').hidden = false;
   }
-  $('play').addEventListener('click', () => { beep(1, 1, 0.01); startIntro(); });
+  $('play').addEventListener('click', () => { beep(1, 1, 0.01); if (TOUCH && !fsEl() && (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) goFull(); startIntro(); });
   $('skip').addEventListener('click', () => { if (mode === 'intro') startPlay(); });
   $('again').addEventListener('click', () => { $('end').hidden = true; W = null; buildLevel(); resetPlayer(); P.x = 190; P.y = GY; resume(); });
 
@@ -1369,6 +1369,23 @@
     st.style.width = Math.floor(VW * k) + 'px'; st.style.height = Math.floor(VH * k) + 'px';
   }
   addEventListener('resize', fit);
+  /* pantalla completa en el teléfono */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function goFull() {
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) {                                   // iPhone: Safari no permite pantalla completa en páginas
+      const tip = $('fsTip'); tip.innerHTML = 'En iPhone: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>. Abre el juego desde ese ícono y se verá en pantalla completa.';
+      tip.style.display = 'block'; clearTimeout(goFull.t); goFull.t = setTimeout(() => { tip.style.display = 'none'; }, 6000); return Promise.resolve(false);
+    }
+    return Promise.resolve(req.call(el, { navigationUI: 'hide' })).then(() => {
+      try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+      return true;
+    }).catch(() => false);
+  }
+  function exitFull() { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex && fsEl()) ex.call(document); }
+  $('fs').addEventListener('click', e => { e.stopPropagation(); fsEl() ? exitFull() : goFull(); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { $('fs').textContent = fsEl() ? '✕' : '⛶'; setTimeout(fit, 120); }));
+  $('fsTip').addEventListener('click', () => { $('fsTip').style.display = 'none'; });
 
   Promise.all([loadPNGs(), document.fonts ? document.fonts.load('700 18px "Pixelify Sans"').catch(() => {}) : null]).then(() => {
     buildProcedural(); buildBackground(); buildLevel(); fit();

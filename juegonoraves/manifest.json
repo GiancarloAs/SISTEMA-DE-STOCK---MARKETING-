@@ -1,0 +1,21 @@
+{
+ "name": "Norman y la bolsa mágica",
+ "short_name": "Norman",
+ "start_url": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#060970",
+ "theme_color": "#0d11b5",
+ "icons": [
+  {
+   "src": "img/icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
