@@ -1374,8 +1374,8 @@
   function goFull() {
     const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
     if (!req) {                                   // iPhone: Safari no permite pantalla completa en páginas
-      const tip = $('fsTip'); tip.innerHTML = 'En iPhone: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>. Abre el juego desde ese ícono y se verá en pantalla completa.';
-      tip.style.display = 'block'; clearTimeout(goFull.t); goFull.t = setTimeout(() => { tip.style.display = 'none'; }, 6000); return Promise.resolve(false);
+      const tip = $('fsTip'); tip.innerHTML = 'Para jugar en pantalla completa en iPhone:<br>1. Toca los <b>tres puntos (•••)</b> junto a la barra de dirección de Safari.<br>2. Toca <b>Compartir</b> (cuadrado con flecha hacia arriba).<br>3. Baja y toca <b>Agregar a inicio</b>.<br>Abre el juego desde el ícono de Norman.';
+      tip.style.display = 'block'; clearTimeout(goFull.t); goFull.t = setTimeout(() => { tip.style.display = 'none'; }, 12000); return Promise.resolve(false);
     }
     return Promise.resolve(req.call(el, { navigationUI: 'hide' })).then(() => {
       try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
