@@ -125,11 +125,11 @@
   const DECO = [
     ['deco-rejilla', 640, 0, 17], ['deco-rejilla', 1060, 0, 17], ['deco-rejilla', 1660, 0, 17], ['deco-rejilla', 2260, 0, 17],
     ['deco-mancha', 900, 0, 15], ['deco-mancha', 2040, 0, 15],
-    ['deco-cruce', 2200, 1, 3],
   ];
   DECO.forEach(d => { if (d[1] >= 2400) d[1] += 1200; });
   DECO.forEach(d => { if (d[1] >= 3600) d[1] += 116; });   // tras el hueco del local Celebrate (GAP)
   DECO.filter(d => d[1] >= 1200 && d[1] < 2400).forEach(d => DECO.push([d[0], d[1] + 1200, d[2], d[3]]));
+  DECO.push(['deco-cruce', 2858, 1, 3]);   // cruce peatonal frente a la calle Sta. Lucía
   function drawDeco(x0, x1) {
     const bandY = [SUELO_Y, SUELO_Y + 45, SUELO_Y + 124];
     DECO.forEach(([k, x, b, dy]) => { const im = IMG[k]; if (im && x + im.width > x0 && x < x1) ctx.drawImage(im, x, bandY[b] + dy); });
@@ -198,7 +198,7 @@
 
   /* ================= NIVEL: AV. LARCO ================= */
   const COLS = 136;
-  const GAP = 116;   // el local Celebrate reemplaza la casa amarilla final y tapa el borde izquierdo de la tienda (árboles cortados)
+  const GAP = 190;   // el local Celebrate reemplaza la casa amarilla final y tapa el borde izquierdo de la tienda (árboles cortados)
   const HOUSE = 105; // ancho de la casa amarilla que se omite al final de la cuadra extra
   const NEED = 5;   // 4 vecinos + la vecina que corre
   const SPLIT = 2400, EXT = 1200;   // tramo nuevo de avenida insertado antes de la tienda
@@ -219,7 +219,7 @@
     ents = {
       customers: [
         { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
-        { x: 70 * T + 118, y: GY - 110, k: 2 }, { x: 2490, y: GY, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
+        { x: 70 * T + 118, y: GY - 110, k: 2 }, { x: 3170, y: GY, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 },
         ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2450 + i * 40, max: 3080 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 }))]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
@@ -232,7 +232,7 @@
       motoTriggered: false,
       eggs: [[9, 7], [10, 6.5], [11, 7], [24.5, 4], [25.5, 4], [36, 4.2], [37, 4.2], [43.5, 6], [44.5, 5.5], [49, 4], [58, 5], [60.5, 5.5], [70.5, 4], [72.5, 4], [81, 7], [82, 6.5], [83, 7], [87, 2.6], [89.5, 2.4], [92, 2.4], [103.5, 6], [104.5, 5.5], [107, 7], [108, 6.5], [108, 7], [109, 6.5]]
         .map(([c, r]) => ({ x: c * T, y: (r + 5) * T, got: false })),
-      chest: { x: 35 * T + 87, y: GY - 99, open: false },
+      chest: { x: 1000, y: GY, open: false },
       machines, plats,
       loose: [[330, GY], [560, GY], [39 * T, GY], [47 * T, GY], [63 * T + 16, GY], [74 * T, GY], [83 * T, GY], [97 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
@@ -363,7 +363,7 @@
         shots.push({ k: 'ice', x: P.x + P.face * 44, y: P.y - 38, vx: P.face * 8.5, vy: 0, g: 0, life: 44, t: 0 });
         parts.push({ k: 'ring', x: P.x + P.face * 58, y: P.y - 34, t: 0, life: 14 });
         for (let i = 0; i < 6; i++) parts.push({ k: 'flake', x: P.x + P.face * 58, y: P.y - 34, vx: P.face * (1 + Math.random() * 2), vy: (Math.random() - 0.5) * 3, t: 0, life: 20 + Math.random() * 10 });
-      } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cooler sobre la aplanadora.', 2200);
+      } else if (!P.gun) say(null, 'Todavía no tienes la pistola congeladora. Búscala en el cooler del suelo.', 2200);
     }
 
     // cofre
@@ -563,7 +563,7 @@
     if (cu) return (cu.x - P.x) * P.face < 0 ? [[dir(cu), 'Mira al vecino'], ['throw', 'Entrega el pollo']] : [['throw', 'Entrega el pollo']];
     if (ents.gaps.some(([a]) => a * T - P.x > 0 && a * T - P.x < 170 && P.face > 0)) return [['jump', 'Salta el hueco']];
     const ch = ents.chest;
-    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [['jump', 'Sube a la aplanadora'], [dir(ch), 'Abre el cooler']];
+    if (!ch.open && Math.abs(ch.x - P.x) < 220) return [[dir(ch), 'Abre el cooler']];
     if (ents.gunDrop) return [[dir(ents.gunDrop), 'Recoge la pistola']];
     const lo = ents.loose.find(l => !l.got && near(l, 160));
     if (lo) return [[dir(lo), 'Recoge el pollo']];
@@ -849,10 +849,7 @@
     if (shake) shake--;
     // fachadas de la Av. Larco
     { const F = IMG.fachadas, H = F.height;
-      ctx.drawImage(F, 0, 0, SPLIT, H, 0, -OFF, SPLIT, H);
-      ctx.drawImage(F, SPLIT - EXT, 0, EXT - HOUSE, H, SPLIT, -OFF, EXT - HOUSE, H);   // cuadra extra (sin la casa amarilla final)
-      ctx.drawImage(F, SPLIT, 0, F.width - SPLIT, H, SPLIT + EXT + GAP, -OFF, F.width - SPLIT, H); }
-    if (IMG.celebrate) ctx.drawImage(IMG.celebrate, SPLIT + EXT - HOUSE - 12, 380 - IMG.celebrate.height);   // local Celebrate junto a la tienda Noraves
+      ctx.drawImage(F, 0, -OFF); }   // edificios recortados y colocados uno junto a otro, sin superponerse
     // suelo infinito y sus detalles en otra capa
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
