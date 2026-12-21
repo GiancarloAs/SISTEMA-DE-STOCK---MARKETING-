@@ -128,7 +128,7 @@
     ['deco-cruce', 2200, 1, 3],
   ];
   DECO.forEach(d => { if (d[1] >= 2400) d[1] += 1200; });
-  DECO.forEach(d => { if (d[1] >= 3600) d[1] += 264; });   // tras el hueco del local Celebrate (GAP)
+  DECO.forEach(d => { if (d[1] >= 3600) d[1] += 116; });   // tras el hueco del local Celebrate (GAP)
   DECO.filter(d => d[1] >= 1200 && d[1] < 2400).forEach(d => DECO.push([d[0], d[1] + 1200, d[2], d[3]]));
   function drawDeco(x0, x1) {
     const bandY = [SUELO_Y, SUELO_Y + 45, SUELO_Y + 124];
@@ -198,7 +198,8 @@
 
   /* ================= NIVEL: AV. LARCO ================= */
   const COLS = 136;
-  const GAP = 264;   // espacio para el local Celebrate (288 px) pegado a sus vecinos: lo tapa 12 px por lado
+  const GAP = 116;   // el local Celebrate reemplaza la casa amarilla final y tapa el borde izquierdo de la tienda (árboles cortados)
+  const HOUSE = 105; // ancho de la casa amarilla que se omite al final de la cuadra extra
   const NEED = 5;   // 4 vecinos + la vecina que corre
   const SPLIT = 2400, EXT = 1200;   // tramo nuevo de avenida insertado antes de la tienda
   let grid, ents;
@@ -849,9 +850,9 @@
     // fachadas de la Av. Larco
     { const F = IMG.fachadas, H = F.height;
       ctx.drawImage(F, 0, 0, SPLIT, H, 0, -OFF, SPLIT, H);
-      ctx.drawImage(F, SPLIT - EXT, 0, EXT, H, SPLIT, -OFF, EXT, H);            // cuadra extra
+      ctx.drawImage(F, SPLIT - EXT, 0, EXT - HOUSE, H, SPLIT, -OFF, EXT - HOUSE, H);   // cuadra extra (sin la casa amarilla final)
       ctx.drawImage(F, SPLIT, 0, F.width - SPLIT, H, SPLIT + EXT + GAP, -OFF, F.width - SPLIT, H); }
-    if (IMG.celebrate) ctx.drawImage(IMG.celebrate, SPLIT + EXT - 12, 380 - IMG.celebrate.height);   // local Celebrate junto a la tienda Noraves
+    if (IMG.celebrate) ctx.drawImage(IMG.celebrate, SPLIT + EXT - HOUSE - 12, 380 - IMG.celebrate.height);   // local Celebrate junto a la tienda Noraves
     // suelo infinito y sus detalles en otra capa
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
@@ -1281,6 +1282,16 @@
   function resume() { $('howto').hidden = true; mode = 'play'; document.body.classList.add('playing'); }
   $('go').addEventListener('click', resume);
   $('help').addEventListener('click', () => { if (mode === 'play') showHowto(); });
+  /* pausa */
+  let prevMode = 'play';
+  function pauseGame() { if (mode !== 'play' && mode !== 'talk') return; prevMode = mode; mode = 'pause'; $('pause').hidden = false; for (const k in keys) keys[k] = false; }
+  function resumeGame() { if (mode !== 'pause') return; $('pause').hidden = true; mode = prevMode; last = performance.now(); acc = 0; }
+  $('pauseBtn').addEventListener('click', e => { e.stopPropagation(); mode === 'pause' ? resumeGame() : pauseGame(); });
+  $('pResume').addEventListener('click', e => { e.stopPropagation(); resumeGame(); });
+  $('pHelp').addEventListener('click', e => { e.stopPropagation(); $('pause').hidden = true; mode = 'play'; showHowto(); });
+  $('pRestart').addEventListener('click', e => { e.stopPropagation(); $('pause').hidden = true; hideDialog(); W = null; buildLevel(); resetPlayer(); P.x = 190; P.y = GY; resume(); });
+  addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); mode === 'pause' ? resumeGame() : pauseGame(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
   /* ---------- VICTORIA: Norman entra a la tienda, fuegos artificiales, confeti y ¡GANASTE! ---------- */
   let W = null;
   function finishLevel() {
@@ -1404,7 +1415,7 @@
       else if (mode === 'talk') updateTalk();
       else if (mode === 'dying') updateDying();
       else if (mode === 'win' && W) updateWin();
-      updateParts();
+      if (mode !== 'pause') updateParts();
       for (const k in pressed) if (mode !== 'intro') pressed[k] = false;
     }
     if (mode === 'title') drawTitle();
