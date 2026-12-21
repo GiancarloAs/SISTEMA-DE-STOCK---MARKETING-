@@ -1308,14 +1308,26 @@
   $('help').addEventListener('click', () => { if (mode === 'play') showHowto(); });
   /* pausa */
   let prevMode = 'play';
-  function pauseGame() { if (mode !== 'play' && mode !== 'talk') return; prevMode = mode; mode = 'pause'; $('pause').hidden = false; for (const k in keys) keys[k] = false; }
-  function resumeGame() { if (mode !== 'pause') return; $('pause').hidden = true; mode = prevMode; last = performance.now(); acc = 0; }
+  function pauseGame() { if (mode !== 'play' && mode !== 'talk') return; prevMode = mode; mode = 'pause'; $('pause').hidden = false; for (const k in keys) keys[k] = false;  syncMusic(); }
+  function resumeGame() { if (mode !== 'pause') return; $('pause').hidden = true; mode = prevMode; last = performance.now(); acc = 0;  syncMusic(); }
   $('pauseBtn').addEventListener('click', e => { e.stopPropagation(); mode === 'pause' ? resumeGame() : pauseGame(); });
   $('pResume').addEventListener('click', e => { e.stopPropagation(); resumeGame(); });
   $('pHelp').addEventListener('click', e => { e.stopPropagation(); $('pause').hidden = true; mode = 'play'; showHowto(); });
   $('pRestart').addEventListener('click', e => { e.stopPropagation(); $('pause').hidden = true; hideDialog(); W = null; buildLevel(); resetPlayer(); P.x = 190; P.y = GY; resume(); });
-  addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); mode === 'pause' ? resumeGame() : pauseGame(); } });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); mode === 'pause' ? resumeGame() : pauseGame(); } else if (e.key === 'm' || e.key === 'M') $('musicBtn').click(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); syncMusic(); });
+  /* ---- música de fondo: "Campanas del Norte" ---- */
+  const music = new Audio('audio/campanas-del-norte.mp3'); music.loop = true; music.volume = 0.4; music.preload = 'auto';
+  let musicOn = true, started = false; try { musicOn = localStorage.getItem('norman_musica') !== '0'; } catch (e) {}
+  function syncMusic() {
+    const want = musicOn && started && !document.hidden && mode !== 'pause';
+    if (want && music.paused) music.play().catch(() => {}); else if (!want && !music.paused) music.pause();
+    $('musicBtn').classList.toggle('off', !musicOn);
+  }
+  const startMusic = () => { started = true; syncMusic(); };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, startMusic, { once: true, capture: true }));
+  $('musicBtn').addEventListener('click', e => { e.stopPropagation(); musicOn = !musicOn; try { localStorage.setItem('norman_musica', musicOn ? '1' : '0'); } catch (err) {} syncMusic(); });
+  $('musicBtn').addEventListener('pointerdown', e => e.stopPropagation());
   /* ---------- VICTORIA: Norman entra a la tienda, fuegos artificiales, confeti y ¡GANASTE! ---------- */
   let W = null;
   function finishLevel() {
@@ -1505,5 +1517,5 @@
     $('loading').hidden = true; $('title').hidden = false;
     requestAnimationFrame(t => { last = t; loop(t); });
   });
-  window.__NORMAN = { P, get mode() { return mode; }, startIntro, startPlay, get ents() { return ents; } };
+  window.__NORMAN = { P, get music() { return music; }, get mode() { return mode; }, startIntro, startPlay, get ents() { return ents; } };
 })();

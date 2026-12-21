@@ -106,6 +106,10 @@
   #pauseBtn { position: absolute; top: 16%; right: calc(1.6% + 2.6em); width: 2em; height: 2em; border-radius: 50%; border: 2px solid var(--tinta);
     background: #fff; color: var(--tinta); font: 800 clamp(12px, 2.2vmin, 18px)/1 'Poppins', sans-serif; cursor: pointer; display: none; padding: 0; z-index: 5; letter-spacing: -.1em; }
   body.playing #pauseBtn { display: block; }
+  #musicBtn { position: absolute; top: 16%; right: calc(1.6% + 5.2em); width: 2em; height: 2em; border-radius: 50%; border: 2px solid var(--tinta);
+    background: #fff; color: var(--tinta); font: 800 clamp(12px, 2.2vmin, 18px)/1 'Poppins', sans-serif; cursor: pointer; display: none; padding: 0; z-index: 5; }
+  #musicBtn.off { background: #c9c9d6; text-decoration: line-through; }
+  body.playing #musicBtn { display: block; }
   #pause { background: rgba(6,9,112,.82); backdrop-filter: blur(6px); align-content: center; gap: 2.2cqh; font-family: 'Poppins', system-ui, sans-serif; z-index: 15; }
   #pause h2 { margin: 0; color: #fff; font: 800 6.4cqh/1 'Poppins', sans-serif; letter-spacing: -.03em; }
   #pause p { margin: 0; font: 500 2.4cqh/1.4 'Poppins', sans-serif; color: rgba(255,255,255,.8); }
@@ -222,6 +226,7 @@
   <button class="cta" id="skip" hidden>Saltar intro</button>
   <button id="help" aria-label="Cómo jugar">?</button>
   <button id="pauseBtn" aria-label="Pausa">II</button>
+  <button id="musicBtn" aria-label="Música">♪</button>
   <button id="fs" aria-label="Pantalla completa">⛶</button>
   <div id="pause" class="panel" hidden>
     <h2>Pausa</h2>
