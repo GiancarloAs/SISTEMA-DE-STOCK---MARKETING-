@@ -297,6 +297,11 @@
     if (P.inv > 0) return;
     P.hearts--; P.hits = (P.hits || 0) + 1; P.inv = 110; P.vy = -6; P.vx = (P.x < from ? -1 : 1) * 4; shake = 10; SFX.hurt();
     pop(P.x, P.y - 80, '¡AUCH!', '#ef3b2c');
+    if (P.gun && P.hearts > 0) {                         // al recibir un golpe se le cae la pistola: 4 s para recogerla
+      P.gun = false;
+      ents.gunDrop = { x: P.x, y: P.y - 40, vx: (P.x < from ? 1 : -1) * 3, vy: -7, t: 240, w: 30, h: 20, onG: false };
+      say(null, '¡Se te cayó la pistola! Recógela antes de 4 segundos.', 2000);
+    }
     if (P.hearts <= 0) startDying();
   }
 
@@ -370,7 +375,7 @@
     if (g) {
       g.vy = Math.min(g.vy + 0.4, 9); const gp = g.y; moveBody(g, gp); if (g.onG) g.vx *= 0.8;
       g.t--;
-      if (g.y > VH + 40 || g.t <= 0) { ents.gunDrop = null; ents.chest.open = false; say(null, 'La pistola volvió al cooler.', 1800); }
+      if (g.y > VH + 40 || g.t <= 0) { ents.gunDrop = null; ents.chest.open = false; say(null, 'La pistola desapareció y volvió al cooler.', 1800); }
       else if (Math.abs(P.x - g.x) < 30 && Math.abs(P.y - g.y) < 50 && P.inv < 70) { P.gun = true; P.gunHits = 0; ents.gunDrop = null; SFX.chest(); pop(P.x, P.y - 80, '¡LA TENGO!', '#bff1ff'); }
     }
 
