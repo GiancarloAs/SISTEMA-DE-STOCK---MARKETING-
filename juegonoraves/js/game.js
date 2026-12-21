@@ -389,7 +389,8 @@
       if (solid(tileAt(s.x, s.y))) { s.life = 0; if (s.k === 'ice') iceBlast(s.x, s.y, 0.6); else burst(s.x, s.y, '#ffa700', 6); }
       { const B = ents.boss; if (s.life > 0 && B.st === 'fight' && Math.abs(s.x - B.x) < 40 && s.y > B.y - 118 && s.y < B.y) {
         s.life = 0;
-        if (s.k === 'ice') { if (!B.frz) { B.frzN = (B.frzN || 0) + 1; B.frz = Math.max(40, 120 - (B.frzN - 1) * 16); SFX.freeze(); iceBlast(B.x, B.y - 60, 1.2); bossHit(0.5, '¡CONGELADO!'); } }   // cada congelada dura menos
+        if (s.k === 'ice') { if (!B.frz) { B.frzN = (B.frzN || 0) + 1; B.frz = B.frzMax = Math.max(40, 120 - (B.frzN - 1) * 16); SFX.freeze(); iceBlast(B.x, B.y - 60, 1.2); bossHit(0.5, '¡CONGELADO!'); }
+          else { iceBlast(s.x, s.y, 0.4); bossHit(0.2, '¡CRAC!'); } }   // ya congelado: la pistola le baja un poquito   // cada congelada dura menos
         else { pop(B.x, B.y - 140, '¡NI LE HACE COSQUILLAS!', '#ffffff'); burst(s.x, s.y, '#ffe3d6', 6); beep(500, 300, 0.1, 'triangle', 0.05); if (!B.packTip) { B.packTip = 1; say(null, 'El pollo no le hace daño al rey. ¡Congélalo con la pistola o salta sobre su corona!', 2600); } }
       } }
       if (s.k === 'pack') {
@@ -654,6 +655,13 @@
     }
     if (B.frz > 0) {
       B.frz--;
+      // antes de liberarse: el hielo tiembla, se agrieta y suelta trocitos
+      const BW = Math.min(40, Math.round((B.frzMax || 80) * 0.5));
+      if (B.frz < BW) {
+        if (B.frz % 5 === 0) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4; parts.push({ k: 'shard', x: B.x + (Math.random() - 0.5) * 70, y: B.y - 20 - Math.random() * 90, vx: Math.cos(a) * 1.5, vy: Math.sin(a) * 2, ang: a, len: 4 + Math.random() * 5, t: 0, life: 24 }); }
+        if (B.frz % 10 === 0) beep(1400 + (BW - B.frz) * 14, 900, 0.05, 'square', 0.03);
+      }
+      if (B.frz === 0) { iceBlast(B.x, B.y - 60, 1.6); SFX.shatter(); shake = 6; pop(B.x, B.y - 150, '¡SE LIBERÓ!', '#bff1ff'); }
       // congelado: se le puede pisar, pero hace muy poco daño
       if (P.vy > 1 && Math.abs(P.x - B.x) < 44 && P.y < B.y - 100 && P.y > B.y - 150) { P.vy = -9; bossHit(0.5, '¡CRACK!'); }
       return;
@@ -730,7 +738,26 @@
     else if (B.act === 'rage') key = at < 30 ? 'arma_reyf0' : at < 55 ? 'arma_reyf1' : at < 80 ? 'arma_reyf2' : at < 100 ? 'arma_reyf3' : at < 125 ? 'arma_reyf4' : at < 150 ? 'arma_reyf5' : 'arma_reyf6';
     else key = B.walking ? wk + (Math.floor(B.t / 6) % 6) : (B.rage ? 'arma_reyf6' : 'arma_rey0');
     const flip = B.face < 0;
-    if (B.frz > 0) { if (IMG.arma_reyhielo) drawAnchored('arma_reyhielo', B.x + (B.frz < 40 ? ((frame >> 1) % 2 ? 1 : -1) : 0), B.y + 6, flip); else frozen(key, B.x, B.y + 2, flip, B.frz, 90, 120); }
+    if (B.frz > 0) {
+      const BW = Math.min(40, Math.round((B.frzMax || 80) * 0.5)), k = B.frz < BW ? (BW - B.frz) / BW : 0, amp = k ? 1 + Math.round(k * 3) : 0;
+      const sx = amp ? ((frame >> 1) % 2 ? amp : -amp) : 0, sy = k > 0.6 && frame % 3 === 0 ? -1 : 0;
+      if (IMG.arma_reyhielo) drawAnchored('arma_reyhielo', B.x + sx, B.y + 6 + sy, flip); else frozen(key, B.x, B.y + 2, flip, B.frz, 90, 120);
+      if (k > 0) {   // grietas que crecen sobre el hielo
+        const cx = B.x + sx, cy = B.y - 62 + sy;
+        const CR = [[[0, 0], [-10, -14], [-14, -30], [-24, -40]], [[0, 0], [12, -10], [16, -26], [28, -36]], [[0, 0], [-12, 10], [-22, 18], [-30, 34]], [[0, 0], [10, 14], [14, 30], [24, 44]], [[-10, -14], [-24, -12]], [[12, -10], [26, -4]], [[10, 14], [26, 16]]];
+        ctx.lineWidth = 2; ctx.lineCap = 'square';
+        CR.forEach((c, i) => {
+          const need = i < 4 ? 0 : 0.45; if (k <= need) return;
+          const f = Math.min(1, (k - need) / 0.4), n = Math.max(1, Math.ceil((c.length - 1) * f));
+          for (const [col, off] of [['rgba(18,15,61,0.55)', 1], ['#ffffff', 0]]) {
+            ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(Math.round(cx + c[0][0]) + off, Math.round(cy + c[0][1]) + off);
+            for (let j = 1; j <= n; j++) ctx.lineTo(Math.round(cx + c[j][0]) + off, Math.round(cy + c[j][1]) + off);
+            ctx.stroke();
+          }
+        });
+        if ((frame >> 2) % 2) { ctx.globalAlpha = 0.25 * k; ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(cx - 40), Math.round(cy - 50), 80, 104); ctx.globalAlpha = 1; }
+      }
+    }
     else if (!(B.flash > 0 && (B.flash >> 1) % 2)) { if (B.st === 'down' && B.t > 160) ctx.globalAlpha = Math.max(0, 1 - (B.t - 160) / 20); drawAnchored(key, B.x, B.y + 2, flip); ctx.globalAlpha = 1; }
     if (B.st === 'fight') {   // barra de vida sobre la corona
       const w = 90, x0 = Math.round(B.x - w / 2), y0 = B.y - 140;
