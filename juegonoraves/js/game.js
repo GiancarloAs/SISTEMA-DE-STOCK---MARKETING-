@@ -222,7 +222,7 @@
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
       bus: { x: BUS_X, triggered: false },
       heartDrop: null,
-      boss: { x: 3590, y: GY, hp: 12, max: 12, st: 'wait', t: 0, frz: 0, flash: 0, face: -1, vx: 0, vy: 0 },
+      boss: { x: 3590, y: GY, hp: 20, max: 20, st: 'wait', t: 0, frz: 0, flash: 0, face: -1, vx: 0, vy: 0 },
       coals: [],
       runner: { x: 520, y: SIDE_Y, vx: 2.1, ph: 'side', t: 0, vy: 0, air: false, done: false },
       motos: [],
@@ -381,7 +381,7 @@
       if (solid(tileAt(s.x, s.y))) { s.life = 0; if (s.k === 'ice') iceBlast(s.x, s.y, 0.6); else burst(s.x, s.y, '#ffa700', 6); }
       { const B = ents.boss; if (s.life > 0 && B.st === 'fight' && Math.abs(s.x - B.x) < 40 && s.y > B.y - 118 && s.y < B.y) {
         s.life = 0;
-        if (s.k === 'ice') { if (!B.frz) { B.frz = 110; SFX.freeze(); iceBlast(B.x, B.y - 60, 1.2); bossHit(1, '¡CONGELADO!'); } }
+        if (s.k === 'ice') { if (!B.frz) { B.frzN = (B.frzN || 0) + 1; B.frz = Math.max(40, 120 - (B.frzN - 1) * 16); SFX.freeze(); iceBlast(B.x, B.y - 60, 1.2); bossHit(0.5, '¡CONGELADO!'); } }   // cada congelada dura menos
         else { pop(B.x, B.y - 140, '¡NI LE HACE COSQUILLAS!', '#ffffff'); burst(s.x, s.y, '#ffe3d6', 6); beep(500, 300, 0.1, 'triangle', 0.05); if (!B.packTip) { B.packTip = 1; say(null, 'El pollo no le hace daño al rey. ¡Congélalo con la pistola o salta sobre su corona!', 2600); } }
       } }
       if (s.k === 'pack') {
@@ -637,7 +637,12 @@
       B.lastWave = true; shake = 8; say('Rey de los Nomos', '¡Nomos, a mí! ¡Deténganlo!', 2000);
       [camX - 40, camX + VW + 40, camX - 110].forEach((x, i) => ents.dogs.push({ x, y: GY, min: 2980, max: 4000, sp: 1.5 + i * 0.2, vx: (x < camX ? 1 : -1) * 1.7, st: 'walk', t: 0, frz: 0, minion: true }));
     }
-    if (B.frz > 0) { B.frz--; return; }
+    if (B.frz > 0) {
+      B.frz--;
+      // congelado: se le puede pisar, pero hace muy poco daño
+      if (P.vy > 1 && Math.abs(P.x - B.x) < 44 && P.y < B.y - 100 && P.y > B.y - 150) { P.vy = -9; bossHit(0.5, '¡CRACK!'); }
+      return;
+    }
     if (!B.air) B.face = P.x < B.x ? -1 : 1;
     if (B.hp <= rageAt && !B.rage) { B.rage = true; shake = 12; say('Rey de los Nomos', '¡Grrr! ¡Ahora sí, LLUVIA DE CARBÓN MÁGICO!', 2200); }
     B.act = B.act || 'move'; B.at = (B.at || 0) + 1; if (B.dodgeCd > 0) B.dodgeCd--;
@@ -892,7 +897,7 @@
       else ctx.drawImage(im, Math.round(c.x - im.width / 2), y);
       if (!c.done) {
         const talk = Math.abs(c.x - P.x) < 520 && (frame + c.k * 97) % 300 < 150;
-        if (talk) talkBubble(c.x, c.y - im.height - 8, ['¡Ayuda! ¡Me quedaré sin pollo esta Navidad!', '¡Ayuda! ¿Quién me trae mi pollo?', '¡Ayuda! ¡Me quedaré sin pollo esta Navidad!'][c.k], '#1d3aa8');
+        if (talk) talkBubble(c.x, c.y - im.height - 8, ['¡Sin pollo en Navidad!', '¡Mi pollo, por favor!', '¡Ayuda, quiero pollo!'][c.k], '#1d3aa8');
         else draw('bubble', c.x - 24, c.y - im.height - 50 + Math.sin(frame / 14) * 3);
       }
       else if (c.t < 90) for (let i = 0; i < 3; i++) { const a2 = c.t / 10 + i * 2.1; ctxText(ctx, '+', Math.round(c.x - 4 + Math.cos(a2) * 18), Math.round(c.y - im.height - 14 - (c.t % 30)), '#ff7b8c', 3); }
@@ -906,7 +911,7 @@
       else drawAnchored(im, d.x, d.y + 2, flip);
       if ((d.st === 'walk' || d.st === 'attack') && !d.frz && Math.abs(d.x - P.x) < 380) {
         const ph = (frame + Math.round(d.min)) % 420;
-        if (ph < 120) talkBubble(d.x, d.y - 88, ['¡No llegarás con ese pollo a la tienda!', '¡Lo impediremos!', '¡Esta Navidad nadie come pollo!'][Math.round(d.min / 32) % 3]);
+        if (ph < 120) talkBubble(d.x, d.y - 88, ['¡No llegarás!', '¡Lo impediremos!', '¡Sin pollo!'][Math.round(d.min / 32) % 3]);
       }
       if (d.st === 'happy') for (let i = 0; i < 3; i++) { const a = frame / 8 + i * 2.1; ctxText(ctx, '+', Math.round(d.x - 4 + Math.cos(a) * 14), Math.round(d.y - 80 + Math.sin(a) * 4), '#ffd300', 2); }
     });
