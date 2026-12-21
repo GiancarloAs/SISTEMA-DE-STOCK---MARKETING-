@@ -198,7 +198,7 @@
 
   /* ================= NIVEL: AV. LARCO ================= */
   const COLS = 136;
-  const GAP = 190;   // el local Celebrate reemplaza la casa amarilla final y tapa el borde izquierdo de la tienda (árboles cortados)
+  const GAP = 136;   // tienda Noraves alineada con la puerta del fondo   // el local Celebrate reemplaza la casa amarilla final y tapa el borde izquierdo de la tienda (árboles cortados)
   const HOUSE = 105; // ancho de la casa amarilla que se omite al final de la cuadra extra
   const NEED = 5;   // 4 vecinos + la vecina que corre
   const SPLIT = 2400, EXT = 1200;   // tramo nuevo de avenida insertado antes de la tienda
