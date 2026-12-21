@@ -23,10 +23,10 @@
     'deco-arbol-vereda': 'img/deco-arbol-vereda.png', 'deco-jardinera': 'img/deco-jardinera.png', 'deco-rejilla': 'img/deco-rejilla.png',
     'deco-rejilla-borde': 'img/deco-rejilla-borde.png', 'deco-cruce': 'img/deco-cruce.png', 'deco-mancha': 'img/deco-mancha.png',
     auto_gris: 'img/auto_gris.png', auto_negro: 'img/auto_negro.png', auto_rojo: 'img/auto_rojo.png', auto_viejo: 'img/auto_viejo.png', moto: 'img/moto.png',
-    vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png',
+    vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png', vecino4: 'img/vecino4.png', vecino4_feliz: 'img/vecino4_feliz.png', celebrate: 'img/celebrate.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; FILES.paracaidas = 'img/paracaidas.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 6; i++) FILES['arma_reys' + i] = 'img/rey_salto' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_nd' + i] = 'img/norman_derrota' + i + '.png'; FILES.paracaidas = 'img/paracaidas.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 6; i++) FILES['arma_reys' + i] = 'img/rey_salto' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -197,7 +197,7 @@
 
   /* ================= NIVEL: AV. LARCO ================= */
   const COLS = 126;
-  const NEED = 4;   // 3 vecinos + la vecina que corre
+  const NEED = 5;   // 4 vecinos + la vecina que corre
   const SPLIT = 2400, EXT = 1200;   // tramo nuevo de avenida insertado antes de la tienda
   let grid, ents;
   function buildLevel() {
@@ -216,7 +216,7 @@
     ents = {
       customers: [
         { x: 18 * T, y: GY, k: 0 }, { x: 52 * T, y: GY, k: 1 },
-        { x: 70 * T + 118, y: GY - 110, k: 2 }].map(c => Object.assign(c, { done: false, t: 0 })),
+        { x: 70 * T + 118, y: GY - 110, k: 2 }, { x: 2490, y: GY, k: 3 }].map(c => Object.assign(c, { done: false, t: 0 })),
       dogs: [{ x: 31 * T, min: 27 * T, max: 33 * T, sp: 0.6 }, { x: 52 * T, min: 47 * T, max: 55 * T, sp: 1.1 }, { x: 70 * T, min: 67 * T + 10, max: 73 * T, sp: 1.3 },
         ...[0, 1, 2].map(i => ({ x: BUS_X + 150, min: 2450 + i * 40, max: 3080 - i * 50, sp: 1.3 + i * 0.25, bus: true, st0: 'hidden', delay: i * 45 }))]
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
@@ -297,7 +297,7 @@
     if (P.inv > 0) return;
     P.hearts--; P.hits = (P.hits || 0) + 1; P.inv = 110; P.vy = -6; P.vx = (P.x < from ? -1 : 1) * 4; shake = 10; SFX.hurt();
     pop(P.x, P.y - 80, '¡AUCH!', '#ef3b2c');
-    if (P.hearts <= 0) gameOver();
+    if (P.hearts <= 0) startDying();
   }
 
   /* ================= ACTUALIZAR JUEGO ================= */
@@ -389,7 +389,7 @@
         ents.customers.forEach(c => {
           if (!c.done && Math.abs(s.x - c.x) < 26 && s.y > c.y - 88 && s.y < c.y) {
             c.done = true; c.t = 0; s.life = 0; P.del++; P.score += 100; SFX.deliver();
-            pop(c.x, c.y - 120, ['¡GRACIAS NORMAN!', '¡FELIZ NAVIDAD!', '¡QUE RICO!'][c.k], '#ffd300');
+            pop(c.x, c.y - 120, ['¡GRACIAS NORMAN!', '¡FELIZ NAVIDAD!', '¡QUE RICO!', '¡AL FIN, POLLO!'][c.k], '#ffd300');
             burst(c.x, c.y - 50, '#ffd300', 14);
           }
         });
@@ -408,7 +408,14 @@
           }
         });
         ents.motos.forEach(m => {
-          if (hit(m, 56, 92)) { s.life = 0; m.frz = 360; SFX.freeze(); iceBlast(m.x, m.y - 34, 1.2); pop(m.x, m.y - 90, '¡FRENADA EN SECO!', '#bff1ff'); }
+          if (hit(m, 56, 92)) {
+            s.life = 0; m.hits = (m.hits || 0) + 1; SFX.freeze(); iceBlast(m.x, m.y - 34, 1.2);
+            if (m.hits >= 3) {                 // al tercer disparo la mototaxi queda destruida
+              const mx = m.x; m.x = -999; m.frz = 0; P.score += 150; shake = 10; beep(120, 40, 0.5, 'sawtooth', 0.09);
+              for (let i = 0; i < 12; i++) smoke(mx - 50 + i * 9, m.y - 20 - Math.random() * 40);
+              burst(mx, m.y - 40, '#bff1ff', 20); pop(mx, m.y - 90, '¡MOTO DESTRUIDA!', '#bff1ff');
+            } else { m.frz = 360; pop(m.x, m.y - 90, m.hits === 1 ? '¡FRENADA EN SECO! 1/3' : '¡CRACK! 2/3', '#bff1ff'); }
+          }
         });
       }
     });
@@ -837,6 +844,7 @@
       ctx.drawImage(F, 0, 0, SPLIT, H, 0, -OFF, SPLIT, H);
       ctx.drawImage(F, SPLIT - EXT, 0, EXT, H, SPLIT, -OFF, EXT, H);            // cuadra extra
       ctx.drawImage(F, SPLIT, 0, F.width - SPLIT, H, SPLIT + EXT, -OFF, F.width - SPLIT, H); }
+    if (IMG.celebrate) ctx.drawImage(IMG.celebrate, 3662 - IMG.celebrate.width, 342 - IMG.celebrate.height);   // local Celebrate junto a la tienda Noraves
     // suelo infinito y sus detalles en otra capa
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
@@ -890,14 +898,14 @@
     drawRunner(true);
     // vecinos
     ents.customers.forEach(c => {
-      const im = IMG[['vecina1', 'vecino2', 'vecina3'][c.k] + (c.done ? '_feliz' : '')];
+      const im = IMG[['vecina1', 'vecino2', 'vecina3', 'vecino4'][c.k] + (c.done ? '_feliz' : '')];
       const jump = c.done && c.t < 70 ? -Math.round(Math.abs(Math.sin(c.t / 6)) * 12) : 0;
       const y = c.y - im.height + 2 + jump;
       if (c.x > P.x) { ctx.save(); ctx.translate(Math.round(c.x), 0); ctx.scale(-1, 1); ctx.drawImage(im, -Math.round(im.width / 2), y); ctx.restore(); }
       else ctx.drawImage(im, Math.round(c.x - im.width / 2), y);
       if (!c.done) {
         const talk = Math.abs(c.x - P.x) < 520 && (frame + c.k * 97) % 300 < 150;
-        if (talk) talkBubble(c.x, c.y - im.height - 8, ['¡Sin pollo en Navidad!', '¡Mi pollo, por favor!', '¡Ayuda, quiero pollo!'][c.k], '#1d3aa8');
+        if (talk) talkBubble(c.x, c.y - im.height - 8, ['¡Sin pollo en Navidad!', '¡Mi pollo, por favor!', '¡Ayuda, quiero pollo!', '¡Tengo hambre!'][c.k], '#1d3aa8');
         else draw('bubble', c.x - 24, c.y - im.height - 50 + Math.sin(frame / 14) * 3);
       }
       else if (c.t < 90) for (let i = 0; i < 3; i++) { const a2 = c.t / 10 + i * 2.1; ctxText(ctx, '+', Math.round(c.x - 4 + Math.cos(a2) * 18), Math.round(c.y - im.height - 14 - (c.t % 30)), '#ff7b8c', 3); }
@@ -931,7 +939,7 @@
       else drawIceShot(s);
     });
     // Norman
-    if (mode === 'play' || mode === 'talk' || (mode === 'win' && W && !W.inside)) drawNorman();
+    if (mode === 'play' || mode === 'talk' || mode === 'dying' || (mode === 'win' && W && !W.inside)) drawNorman();
     else if (scene) scene.drawActors();
     // partículas
     parts.forEach(p => {
@@ -1040,6 +1048,10 @@
     return 'norman_w2';
   }
   function drawNorman() {
+    if (mode === 'dying' && D) {
+      const t = D.t, f = t < 12 ? 0 : t < 24 ? 1 : t < 36 ? 2 : t < 48 ? 3 : t < 62 ? 4 : 5 + (Math.floor((t - 62) / 14) % 3);
+      drawAnchored('arma_nd' + f, P.x, P.y + 2, P.face < 0); return;
+    }
     if (P.fall) {
       const F = P.fall, t = F.t, H = F.H, flip = P.face < 0;
       const im = t < 12 ? 'arma_caida1' : t < 30 ? 'arma_caida2' : 'arma_caida3';
@@ -1320,6 +1332,16 @@
     });
   }
 
+  /* animación de derrota: golpe, tropiezo, caída y mareado en el piso */
+  let D = null;
+  function startDying() { mode = 'dying'; D = { t: 0 }; P.vx = 0; hideDialog(); }
+  function updateDying() {
+    D.t++;
+    if (P.y < GY) { P.vy = Math.min(10, (P.vy || 0) + 0.45); P.y = Math.min(GY, P.y + P.vy); }
+    if (D.t < 48) P.x += P.face * -0.8;            // retrocede tambaleándose
+    if (D.t === 48) { shake = 8; beep(140, 60, 0.3, 'square', 0.08); for (let i = 0; i < 6; i++) smoke(P.x - 30 + i * 12, GY - 4); }
+    if (D.t >= 200) { D = null; gameOver(); }
+  }
   function gameOver() {
     mode = 'over'; document.body.classList.remove('playing'); hideDialog();
     $('endTitle').textContent = 'Los nomos antinavidad se salieron con la suya… por ahora';
@@ -1347,6 +1369,7 @@
       else if (mode === 'howto') { if (take('ok')) resume(); }
       else if (mode === 'play') updatePlay();
       else if (mode === 'talk') updateTalk();
+      else if (mode === 'dying') updateDying();
       else if (mode === 'win' && W) updateWin();
       updateParts();
       for (const k in pressed) if (mode !== 'intro') pressed[k] = false;
