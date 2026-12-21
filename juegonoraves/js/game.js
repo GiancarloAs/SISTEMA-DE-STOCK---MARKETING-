@@ -128,6 +128,7 @@
     ['deco-cruce', 2200, 1, 3],
   ];
   DECO.forEach(d => { if (d[1] >= 2400) d[1] += 1200; });
+  DECO.forEach(d => { if (d[1] >= 3600) d[1] += 300; });   // tras el hueco del local Celebrate (GAP)
   DECO.filter(d => d[1] >= 1200 && d[1] < 2400).forEach(d => DECO.push([d[0], d[1] + 1200, d[2], d[3]]));
   function drawDeco(x0, x1) {
     const bandY = [SUELO_Y, SUELO_Y + 45, SUELO_Y + 124];
@@ -196,7 +197,8 @@
   })();
 
   /* ================= NIVEL: AV. LARCO ================= */
-  const COLS = 126;
+  const COLS = 136;
+  const GAP = 300;   // espacio para el local Celebrate antes de la tienda Noraves
   const NEED = 5;   // 4 vecinos + la vecina que corre
   const SPLIT = 2400, EXT = 1200;   // tramo nuevo de avenida insertado antes de la tienda
   let grid, ents;
@@ -222,7 +224,7 @@
         .map(d => Object.assign(d, { y: GY, vx: -d.sp, st: d.st0 || 'walk', t: 0, frz: 0 })),
       bus: { x: BUS_X, triggered: false },
       heartDrop: null,
-      boss: { x: 3590, y: GY, hp: 20, max: 20, st: 'wait', t: 0, frz: 0, flash: 0, face: -1, vx: 0, vy: 0 },
+      boss: { x: 3590 + GAP, y: GY, hp: 20, max: 20, st: 'wait', t: 0, frz: 0, flash: 0, face: -1, vx: 0, vy: 0 },
       coals: [],
       runner: { x: 520, y: SIDE_Y, vx: 2.1, ph: 'side', t: 0, vy: 0, air: false, done: false },
       motos: [],
@@ -233,7 +235,7 @@
       machines, plats,
       loose: [[330, GY], [560, GY], [39 * T, GY], [47 * T, GY], [63 * T + 16, GY], [74 * T, GY], [83 * T, GY], [97 * T, GY]].map(([x, y]) => ({ x, y, got: false })),
       gunDrop: null,
-      store: { x: 2506 + EXT - 72, w: 150 },
+      store: { x: 2506 + EXT + GAP - 72, w: 150 },
       truck: { x: -40, y: GY },
       cars: [['auto_gris', 600], ['auto_negro', 880], ['moto', 1190], ['auto_rojo', 1500], ['auto_viejo', 1760], ['auto_gris', 2090], ['auto_rojo', 2560], ['auto_negro', 3180], ['moto', 3420]],
       gaps: [[43, 45], [65, 66]]
@@ -472,7 +474,7 @@
       }
     }
     // el rey bloquea el paso a la tienda
-    if (bossAlive() && ents.boss.st === 'fight' && P.x > 3640) { P.x = 3640; if (P.vx > 0) P.vx = 0; if (!msg) say(null, 'El Rey de los Nomos no te deja entrar. ¡Véncelo primero!', 1800); }
+    if (bossAlive() && ents.boss.st === 'fight' && P.x > 3640 + GAP) { P.x = 3640 + GAP; if (P.vx > 0) P.vx = 0; if (!msg) say(null, 'El Rey de los Nomos no te deja entrar. ¡Véncelo primero!', 1800); }
     // micro chocado tomado por los nomos
     const bu = ents.bus;
     if (!bu.triggered && P.x > bu.x - 470) { bu.triggered = true; bu.t = 0; shake = 8; SFX.hurt(); say(null, '¡Cuidado! ¡Los nomos tomaron el micro!', 2400); }
@@ -622,7 +624,7 @@
     }
     if (B.st === 'flee') { B.x += B.vx; B.y += B.vy; B.vy += 0.4; if (B.y > VH + 140) B.st = 'gone'; return; }
     if (B.st !== 'fight') return;
-    const AX0 = 3360, AX1 = 3660, rageAt = Math.floor(B.max * 0.7);   // débil desde el 70 % de vida
+    const AX0 = 3360 + GAP, AX1 = 3660 + GAP, rageAt = Math.floor(B.max * 0.7);   // débil desde el 70 % de vida
     // física vertical (también si está congelado en el aire)
     if (B.air) {
       B.vy += 0.45; B.y += B.vy; if (!(B.frz > 0)) B.x += B.vx; B.x = Math.max(AX0, Math.min(AX1, B.x));
@@ -641,13 +643,13 @@
       if (B.spawnT >= 300 && alive < 3) {
         B.spawnT = 0; B.side = !B.side;
         const fromL = B.side, x = fromL ? camX - 40 : camX + VW + 40;
-        ents.dogs.push({ x, y: GY, min: 2980, max: 4000, sp: 1.4 + Math.random() * 0.5, vx: (fromL ? 1 : -1) * 1.6, st: 'walk', t: 0, frz: 0, minion: true });
+        ents.dogs.push({ x, y: GY, min: 2980, max: 4000 + GAP, sp: 1.4 + Math.random() * 0.5, vx: (fromL ? 1 : -1) * 1.6, st: 'walk', t: 0, frz: 0, minion: true });
       }
     }
     // al 10 % de vida llama a 3 nomos de golpe
     if (mode === 'play' && !B.lastWave && B.hp <= Math.ceil(B.max * 0.1)) {
       B.lastWave = true; shake = 8; say('Rey de los Nomos', '¡Nomos, a mí! ¡Deténganlo!', 2000);
-      [camX - 40, camX + VW + 40, camX - 110].forEach((x, i) => ents.dogs.push({ x, y: GY, min: 2980, max: 4000, sp: 1.5 + i * 0.2, vx: (x < camX ? 1 : -1) * 1.7, st: 'walk', t: 0, frz: 0, minion: true }));
+      [camX - 40, camX + VW + 40, camX - 110].forEach((x, i) => ents.dogs.push({ x, y: GY, min: 2980, max: 4000 + GAP, sp: 1.5 + i * 0.2, vx: (x < camX ? 1 : -1) * 1.7, st: 'walk', t: 0, frz: 0, minion: true }));
     }
     if (B.frz > 0) {
       B.frz--;
@@ -848,8 +850,8 @@
     { const F = IMG.fachadas, H = F.height;
       ctx.drawImage(F, 0, 0, SPLIT, H, 0, -OFF, SPLIT, H);
       ctx.drawImage(F, SPLIT - EXT, 0, EXT, H, SPLIT, -OFF, EXT, H);            // cuadra extra
-      ctx.drawImage(F, SPLIT, 0, F.width - SPLIT, H, SPLIT + EXT, -OFF, F.width - SPLIT, H); }
-    if (IMG.celebrate) ctx.drawImage(IMG.celebrate, 3662 - IMG.celebrate.width, 342 - IMG.celebrate.height);   // local Celebrate junto a la tienda Noraves
+      ctx.drawImage(F, SPLIT, 0, F.width - SPLIT, H, SPLIT + EXT + GAP, -OFF, F.width - SPLIT, H); }
+    if (IMG.celebrate) ctx.drawImage(IMG.celebrate, SPLIT + EXT + Math.round((GAP - IMG.celebrate.width) / 2), 380 - IMG.celebrate.height);   // local Celebrate junto a la tienda Noraves
     // suelo infinito y sus detalles en otra capa
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
