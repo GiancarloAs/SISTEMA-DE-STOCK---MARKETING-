@@ -128,7 +128,7 @@
     ['deco-cruce', 2200, 1, 3],
   ];
   DECO.forEach(d => { if (d[1] >= 2400) d[1] += 1200; });
-  DECO.forEach(d => { if (d[1] >= 3600) d[1] += 300; });   // tras el hueco del local Celebrate (GAP)
+  DECO.forEach(d => { if (d[1] >= 3600) d[1] += 264; });   // tras el hueco del local Celebrate (GAP)
   DECO.filter(d => d[1] >= 1200 && d[1] < 2400).forEach(d => DECO.push([d[0], d[1] + 1200, d[2], d[3]]));
   function drawDeco(x0, x1) {
     const bandY = [SUELO_Y, SUELO_Y + 45, SUELO_Y + 124];
@@ -198,7 +198,7 @@
 
   /* ================= NIVEL: AV. LARCO ================= */
   const COLS = 136;
-  const GAP = 300;   // espacio para el local Celebrate antes de la tienda Noraves
+  const GAP = 264;   // espacio para el local Celebrate (288 px) pegado a sus vecinos: lo tapa 12 px por lado
   const NEED = 5;   // 4 vecinos + la vecina que corre
   const SPLIT = 2400, EXT = 1200;   // tramo nuevo de avenida insertado antes de la tienda
   let grid, ents;
@@ -851,7 +851,7 @@
       ctx.drawImage(F, 0, 0, SPLIT, H, 0, -OFF, SPLIT, H);
       ctx.drawImage(F, SPLIT - EXT, 0, EXT, H, SPLIT, -OFF, EXT, H);            // cuadra extra
       ctx.drawImage(F, SPLIT, 0, F.width - SPLIT, H, SPLIT + EXT + GAP, -OFF, F.width - SPLIT, H); }
-    if (IMG.celebrate) ctx.drawImage(IMG.celebrate, SPLIT + EXT + Math.round((GAP - IMG.celebrate.width) / 2), 380 - IMG.celebrate.height);   // local Celebrate junto a la tienda Noraves
+    if (IMG.celebrate) ctx.drawImage(IMG.celebrate, SPLIT + EXT - 12, 380 - IMG.celebrate.height);   // local Celebrate junto a la tienda Noraves
     // suelo infinito y sus detalles en otra capa
     drawGround(camX - 10, camX + VW + 10);
     drawDeco(camX - 300, camX + VW + 10);
@@ -892,12 +892,36 @@
     ents.gaps.forEach(g => { const H = holeOf(g); warnBarrier(Math.round(H.cx - H.w / 2) - 104, GY - 6); });
     // cofre
     const ch = ents.chest;
-    if (IMG.cooler) { if (ch.open) ch.openT = (ch.openT || 0) + 1; else ch.openT = 0; const C = !ch.open ? IMG.cooler : ch.openT < 12 && IMG.cooler_abriendo ? IMG.cooler_abriendo : (IMG.cooler_abierto || IMG.cooler); const bump = !ch.open ? (frame % 90 < 6 ? -2 : 0) : 0; ctx.drawImage(C, Math.round(ch.x - C.width / 2), ch.y - C.height + 2 + bump); } else draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
+    if (IMG.cooler) { if (ch.open) ch.openT = (ch.openT || 0) + 1; else ch.openT = 0; const C = !ch.open ? IMG.cooler : ch.openT < 12 && IMG.cooler_abriendo ? IMG.cooler_abriendo : (IMG.cooler_abierto || IMG.cooler); const bump = !ch.open ? (frame % 90 < 6 ? -2 : 0) : 0; ctx.drawImage(C, Math.round(ch.x - C.width / 2), ch.y - C.height + 2 + bump);
+        if (ch.open && ch.openT >= 8) {          // luz mágica: brillo que late y píxeles dorados que suben
+          const mouthY = ch.y - 30, pulse = 0.22 + 0.12 * Math.sin(frame / 9);
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          for (let r = 0; r < 5; r++) {          // rayos de luz que se abren y oscilan
+            const a = -Math.PI / 2 + Math.sin(frame / 40 + r * 1.3) * 0.25 + (r - 2) * 0.32, L = 46 + 10 * Math.sin(frame / 11 + r);
+            ctx.fillStyle = 'rgba(255,214,90,' + (0.16 + 0.08 * Math.sin(frame / 7 + r)).toFixed(3) + ')';
+            ctx.beginPath(); ctx.moveTo(ch.x - 6, mouthY); ctx.lineTo(ch.x + Math.cos(a - 0.08) * L, mouthY + Math.sin(a - 0.08) * L); ctx.lineTo(ch.x + Math.cos(a + 0.08) * L, mouthY + Math.sin(a + 0.08) * L); ctx.lineTo(ch.x + 6, mouthY); ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(255,226,120,' + pulse.toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(ch.x, mouthY, 32 + 3 * Math.sin(frame / 9), 14, 0, 0, 7); ctx.fill();
+          ctx.restore();
+          for (let i = 0; i < 18; i++) {
+            const life = 64 + (i % 5) * 8, ph = (frame + i * 37) % life, k = ph / life;
+            const px = Math.round(ch.x + Math.sin(i * 12.9) * 22 + Math.sin((frame + i * 20) / 14) * 4), py = Math.round(mouthY - k * (60 + (i % 4) * 8));
+            const sz = (i % 3 === 0) ? 3 : 2; ctx.globalAlpha = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85;
+            ctx.fillStyle = 'rgba(18,15,61,0.55)'; ctx.fillRect(px - 1, py - 1, sz + 2, sz + 2); ctx.fillStyle = ['#ffe066', '#ffb300', '#5fd8ff', '#ffffff'][i % 4]; ctx.fillRect(px, py, sz, sz);
+            if (i % 4 === 3 && ph % 20 < 10) { ctx.fillRect(px - 2, py + 1, 1, 1); ctx.fillRect(px + sz + 1, py + 1, 1, 1); ctx.fillRect(px + 1, py - 2, 1, 1); ctx.fillRect(px + 1, py + sz + 1, 1, 1); }
+          }
+          ctx.globalAlpha = 1;
+        } } else draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
     if (!ch.open) { const by = Math.sin(frame / 10) * 2; ctx.globalAlpha = 0.5 + Math.sin(frame / 8) * 0.3; draw('ice_gun', ch.x - 22, ch.y - 74 + by); ctx.globalAlpha = 1; }
     // pollos sueltos para recoger
     ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 12, l.y - 42 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
     // huevos
-    ents.eggs.forEach(e => { if (!e.got) draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, e.y + Math.sin(frame / 12 + e.x) * 2); });
+    ents.eggs.forEach(e => {
+      if (e.got) return;
+      const ey = e.y + Math.sin(frame / 12 + e.x) * 2; draw((frame >> 4) % 2 ? 'egg1' : 'egg0', e.x, ey);
+      const ph = (frame + Math.round(e.x)) % 90;                 // destello que pasa cada tanto
+      if (ph < 12) { ctx.fillStyle = '#fffbe0'; const cx = e.x + 16, cy = ey + 6; const r = ph < 6 ? ph : 12 - ph; ctx.fillRect(cx - r, cy, r * 2 + 1, 1); ctx.fillRect(cx, cy - r, 1, r * 2 + 1); }
+    });
     drawBoss();
     if (ents.heartDrop && IMG.heart) { const hd = ents.heartDrop, H = IMG.heart, k = 1.6, w = Math.round(H.width * k), h = Math.round(H.height * k), bob = hd.vy === 0 ? Math.round(Math.sin(frame / 8) * 3) : 0;
       ctx.fillStyle = 'rgba(255,123,140,0.25)'; ctx.beginPath(); ctx.arc(hd.x, hd.y - h / 2 + bob, 16 + (frame >> 2) % 3, 0, 7); ctx.fill();
@@ -968,7 +992,9 @@
     if (R) {   // rayo de hielo de la hoja Noraves; crece al salir del cañón
       const k = Math.min(1, 0.45 + s.t * 0.11), w = Math.round(R.width * 0.6 * k), h = Math.round(R.height * 0.6 * k);
       const c = d < 0 ? IMG.arma_rayo_L : R, tip = Math.round(w * 0.86);
-      ctx.drawImage(c, d > 0 ? x - tip : x - (w - tip), y - (h >> 1), w, h);
+      const wob = Math.round(Math.sin(s.t * 0.9) * 1.5);
+      ctx.drawImage(c, d > 0 ? x - tip : x - (w - tip), y - (h >> 1) + wob, w, h);
+      if (s.t % 2 === 0) parts.push({ k: 'dot', x: x - d * (tip - 6), y: y + (Math.random() - 0.5) * 10, vx: -d * (0.5 + Math.random()), vy: (Math.random() - 0.5) * 0.8, t: 0, life: 16, color: ['#bff1ff', '#ffffff', '#8fd3ff'][s.t % 3] });
       return;
     }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
