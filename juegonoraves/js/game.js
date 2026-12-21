@@ -4,7 +4,7 @@
   const { PB, toCanvas, flipCanvas, ctxText } = window.PX;
   const S = window.SPR;
 
-  const VW = 960, VH = 540, T = 32, GROUND = 14, ROWS = 17, OFF = 27;          // fichas de 32 px (arte 16 px a escala 2)
+  let VW = 960; const VH = 540, T = 32, GROUND = 14, ROWS = 17, OFF = 27;          // fichas de 32 px (arte 16 px a escala 2)
   const GY = GROUND * T;                                // y del piso
   const cv = document.getElementById('game');
   const ctx = cv.getContext('2d');
@@ -26,7 +26,7 @@
     vecina1: 'img/vecina1.png', vecino2: 'img/vecino2.png', vecina3: 'img/vecina3.png', vecino4: 'img/vecino4.png', vecino4_feliz: 'img/vecino4_feliz.png', celebrate: 'img/celebrate.png',
     pollo: 'img/pollo.png', vecina1_feliz: 'img/vecina1_feliz.png', vecino2_feliz: 'img/vecino2_feliz.png', vecina3_feliz: 'img/vecina3_feliz.png' };
   // Norman con la pistola congeladora (dibujada en cada pose)
-  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; for (let i = 0; i < 8; i++) FILES['arma_nd' + i] = 'img/norman_derrota' + i + '.png'; FILES.paracaidas = 'img/paracaidas.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 6; i++) FILES['arma_reys' + i] = 'img/rey_salto' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
+  FILES.arma_mototaxi = 'img/mototaxi.png'; FILES.mototaxi_hielo = 'img/mototaxi_hielo.png'; FILES.arma_rayo = 'img/rayo_hielo.png'; FILES.cooler = 'img/cooler.png'; FILES.cooler_abriendo = 'img/cooler_abriendo.png'; FILES.cooler_abierto = 'img/cooler_abierto.png'; for (let i = 0; i < 8; i++) FILES['arma_nd' + i] = 'img/norman_derrota' + i + '.png'; FILES.paracaidas = 'img/paracaidas.png'; for (let i = 0; i < 8; i++) FILES['arma_rey' + i] = 'img/rey' + i + '.png'; for (let i = 0; i < 6; i++) { FILES['arma_reyw' + i] = 'img/rey_walk' + i + '.png'; FILES['arma_reywh' + i] = 'img/rey_walk_herido' + i + '.png'; } FILES.carbon = 'img/carbon.png'; FILES.arma_reyhielo = 'img/rey_hielo.png'; FILES.carbon_magico = 'img/carbon_magico.png'; for (let i = 0; i < 6; i++) FILES['arma_reys' + i] = 'img/rey_salto' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_reym' + i] = 'img/rey_mareo' + i + '.png'; for (let i = 0; i < 7; i++) FILES['arma_reyf' + i] = 'img/rey_furia' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corredora' + i] = 'img/corredora' + i + '.png'; for (let i = 0; i < 8; i++) FILES['arma_corrida' + i] = 'img/corrida' + i + '.png'; FILES.impacto_hielo = 'img/impacto_hielo.png'; ['vereda_lisa', 'vereda_planta', 'vereda_rejilla'].forEach(k => { FILES[k] = 'img/' + k + '.png'; }); FILES.hueco = 'img/hueco.png'; FILES.hueco_frente = 'img/hueco_frente.png'; FILES.cinta = 'img/cinta.png'; FILES.micro = 'img/micro.png'; FILES.aplanadora = 'img/aplanadora.png'; FILES.retroexcavadora = 'img/retroexcavadora.png';
   ['caida1', 'caida2', 'caida3'].forEach(k => { FILES['arma_' + k] = 'img/' + k + '.png'; });
   for (let i = 0; i < 6; i++) FILES['arma_nomoAtk' + i] = 'img/nomo_ataque' + i + '.png';
   for (let i = 0; i < 8; i++) FILES['arma_nomo_run' + i] = 'img/nomo_run' + i + '.png';
@@ -890,7 +890,7 @@
     ents.gaps.forEach(g => { const H = holeOf(g); warnBarrier(Math.round(H.cx - H.w / 2) - 104, GY - 6); });
     // cofre
     const ch = ents.chest;
-    if (IMG.cooler) { const bump = !ch.open ? (frame % 90 < 6 ? -2 : 0) : 0; ctx.globalAlpha = ch.open ? 0.75 : 1; ctx.drawImage(IMG.cooler, Math.round(ch.x - IMG.cooler.width / 2), ch.y - IMG.cooler.height + 2 + bump); ctx.globalAlpha = 1; } else draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
+    if (IMG.cooler) { if (ch.open) ch.openT = (ch.openT || 0) + 1; else ch.openT = 0; const C = !ch.open ? IMG.cooler : ch.openT < 12 && IMG.cooler_abriendo ? IMG.cooler_abriendo : (IMG.cooler_abierto || IMG.cooler); const bump = !ch.open ? (frame % 90 < 6 ? -2 : 0) : 0; ctx.drawImage(C, Math.round(ch.x - C.width / 2), ch.y - C.height + 2 + bump); } else draw(ch.open ? 'chestOpen' : 'chest', ch.x - 26, ch.y - 44);
     if (!ch.open) { const by = Math.sin(frame / 10) * 2; ctx.globalAlpha = 0.5 + Math.sin(frame / 8) * 0.3; draw('ice_gun', ch.x - 22, ch.y - 74 + by); ctx.globalAlpha = 1; }
     // pollos sueltos para recoger
     ents.loose.forEach(l => { if (!l.got) draw('pack', l.x - 12, l.y - 42 + Math.round(Math.sin(frame / 10 + l.x) * 1.5)); });
@@ -1392,6 +1392,9 @@
     const st = $('stage');
     document.body.classList.toggle('touchmode', TOUCH);
     if (TOUCH) {
+      // teléfono en horizontal: el juego se ensancha para llenar la pantalla (más vista de la avenida, sin franjas a los lados)
+      const nv = Math.max(960, Math.min(1440, Math.round(VH * innerWidth / innerHeight)));
+      if (nv !== VW) { VW = nv; cv.width = VW; ctx.imageSmoothingEnabled = false; }
       const k = Math.min(innerWidth / VW, innerHeight / VH);
       st.style.width = Math.floor(VW * k) + 'px'; st.style.height = Math.floor(VH * k) + 'px';
       $('touch').style.setProperty('--u', (VH * k / 100) + 'px');
