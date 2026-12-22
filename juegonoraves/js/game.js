@@ -1317,7 +1317,7 @@
   addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); mode === 'pause' ? resumeGame() : pauseGame(); } else if (e.key === 'm' || e.key === 'M') $('musicBtn').click(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); syncMusic(); });
   /* ---- música de fondo: "Campanas del Norte" ---- */
-  const music = new Audio('audio/campanas-del-norte.mp3'); music.loop = true; music.volume = 0.4; music.preload = 'auto';
+  const music = new Audio('audio/campanas-del-norte.mp3'); music.loop = true; music.volume = 0.2; music.preload = 'auto';
   let musicOn = true, started = false; try { musicOn = localStorage.getItem('norman_musica') !== '0'; } catch (e) {}
   function syncMusic() {
     const want = musicOn && started && !document.hidden && mode !== 'pause';
