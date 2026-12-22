@@ -390,7 +390,7 @@
       { const B = ents.boss; if (s.life > 0 && B.st === 'fight' && Math.abs(s.x - B.x) < 40 && s.y > B.y - 118 && s.y < B.y) {
         s.life = 0;
         if (s.k === 'ice') { if (!B.frz) { B.frzN = (B.frzN || 0) + 1; B.frz = B.frzMax = Math.max(40, 120 - (B.frzN - 1) * 16); SFX.freeze(); iceBlast(B.x, B.y - 60, 1.2); bossHit(0.5, '¡CONGELADO!'); }
-          else { iceBlast(s.x, s.y, 0.4); bossHit(0.2, '¡CRAC!'); } }   // ya congelado: la pistola le baja un poquito   // cada congelada dura menos
+          else { iceBlast(s.x, s.y, 0.4); bossHit(0.6, '¡CRAC!'); } }   // ya congelado: cada bala le baja 0.6   // cada congelada dura menos
         else { pop(B.x, B.y - 140, '¡NI LE HACE COSQUILLAS!', '#ffffff'); burst(s.x, s.y, '#ffe3d6', 6); beep(500, 300, 0.1, 'triangle', 0.05); if (!B.packTip) { B.packTip = 1; say(null, 'El pollo no le hace daño al rey. ¡Congélalo con la pistola o salta sobre su corona!', 2600); } }
       } }
       if (s.k === 'pack') {
