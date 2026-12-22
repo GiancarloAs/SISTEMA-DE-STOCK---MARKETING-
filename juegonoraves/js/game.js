@@ -696,7 +696,7 @@
       if (B.at === 56) {   // suelta el carbón en arco hacia Norman (dos si está herido)
         const n = B.hp <= B.max / 2 ? 2 : 1;
         for (let i = 0; i < n; i++) {
-          const x0 = B.x + B.face * 40, y0 = B.y - 92, tt = 46 + i * 14, tx = P.x + P.vx * 20 * i;
+          const x0 = B.x + B.face * 40, y0 = B.y - 92, tt = 46 + i * 14, RNG = (AX1 - AX0) * 0.8, tx = x0 + Math.max(-RNG, Math.min(RNG, P.x + P.vx * 20 * i - x0));   // alcance recortado al 80 %
           ents.coals.push({ x: x0, y: y0, vx: (tx - x0) / tt, vy: (P.y - 30 - y0 - 0.15 * tt * tt) / tt, t: 0 });
         }
         beep(220, 90, 0.18, 'sawtooth', 0.06);
